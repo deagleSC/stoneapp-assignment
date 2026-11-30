@@ -9,6 +9,7 @@
 import { useId, useMemo, useRef } from 'react';
 import { type Edge, edgeState, type Geometry, type Point } from '../design/geometry';
 import type { Material } from '../design/materials';
+import type { Seam } from '../design/seams';
 import type { Cutout, Piece } from '../design/types';
 import { formatFeetInches, formatInches } from '../design/units';
 import { formatSqFt } from '../lib/format';
@@ -21,6 +22,8 @@ interface CounterDrawingProps {
   material: Material;
   /** Leg to emphasise, e.g. while its row in the editor is hovered. */
   highlightLeg?: number | null;
+  /** Estimated seams to show as dashed lines. */
+  seams?: Seam[];
 }
 
 /** Thickness of the hatched wall band, in inches. */
@@ -47,7 +50,7 @@ const angleOf = (d: Point) => (Math.atan2(d.y, d.x) * 180) / Math.PI;
 /** Keep text upright: flip anything that would read upside down. */
 const readable = (degrees: number) => (degrees > 90.5 || degrees < -89.5 ? degrees + 180 : degrees);
 
-export function CounterDrawing({ piece, geometry, material, highlightLeg = null }: CounterDrawingProps) {
+export function CounterDrawing({ piece, geometry, material, highlightLeg = null, seams = [] }: CounterDrawingProps) {
   const uid = useId().replace(/:/g, '');
   const svgRef = useRef<SVGSVGElement>(null);
   const size = useElementSize(svgRef);
@@ -159,6 +162,17 @@ export function CounterDrawing({ piece, geometry, material, highlightLeg = null 
           </g>
         );
       })}
+
+      {/* Estimated seams. */}
+      {seams.map((seam, i) => (
+        <line
+          key={`seam-${i}`}
+          x1={seam.a.x} y1={seam.a.y} x2={seam.b.x} y2={seam.b.y}
+          stroke="var(--seam)" strokeWidth={1.5} strokeDasharray="5 3" vectorEffect="non-scaling-stroke"
+        >
+          <title>Estimated seam</title>
+        </line>
+      ))}
 
       {/* Edges: bold where finished, fine where they meet a wall. */}
       {edges.map(({ edge, state }) => (

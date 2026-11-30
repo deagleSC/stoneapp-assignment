@@ -3,9 +3,13 @@
 
 import { useState } from 'react';
 import { CounterDrawing } from '../components/CounterDrawing';
+import { QuotePanel } from '../components/QuotePanel';
+import { quote } from '../design/pricing';
+import { makeDesign } from '../design/presets';
 import { computeGeometry } from '../design/geometry';
 import { findMaterial } from '../design/materials';
 import { makeCutout, makePiece } from '../design/presets';
+import type { Design } from '../design/types';
 import type { Piece } from '../design/types';
 import { MATERIALS } from '../design/materials';
 import { Badge } from '../ui/Badge';
@@ -45,6 +49,14 @@ export function DevUiPage() {
                 <CounterDrawing piece={piece} geometry={computeGeometry(piece.legs, piece.rotation)} material={findMaterial(materialId)} />
               </div>
             </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card title="Quotes" description="Short, fully loaded, and below the minimum.">
+        <div className="gallery-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', alignItems: 'start' }}>
+          {QUOTE_CASES.map((d, i) => (
+            <QuotePanel key={i} quote={quote(d)} material={findMaterial(d.materialId)} valid />
           ))}
         </div>
       </Card>
@@ -231,3 +243,21 @@ const DRAWING_CASES: { title: string; piece: Piece; materialId: string }[] = [
   { title: 'Invalid: leg too short', piece: withLegs(makePiece('l'), [[120, 25.5, 90], [18, 25.5, 0]]), materialId: 'quartz-1' },
   { title: 'Long galley, 16 ft', piece: withLegs(makePiece('rect'), [[192, 25.5, 0]], { cutouts: [makeCutout('farmhouse-sink', 0, 96)] }), materialId: 'granite-1' },
 ];
+
+const loaded: Design = (() => {
+  const d = makeDesign('u', 'quartzite');
+  const p = d.pieces[0];
+  p.legs = [{ id: 'a', length: 96, depth: 25.5, turn: 90 }, { id: 'b', length: 150, depth: 25.5, turn: 90 }, { id: 'c', length: 96, depth: 25.5, turn: 0 }];
+  p.edges = { 'end.end': 'finished' };
+  p.corners = { front3: 'radius' };
+  p.backsplash = { 'leg0.back': '4in', 'leg1.back': 'full', 'leg2.back': '4in' };
+  p.cutouts = [...p.cutouts, makeCutout('cooktop', 0, 48), makeCutout('outlet', 2, 30)];
+  return { ...d, thickness: '2cm', edgeProfileId: 'ogee', options: { tearOut: true } };
+})();
+const tiny: Design = (() => {
+  const d = makeDesign('vanity', 'quartz-1');
+  d.pieces[0].legs = [{ id: 'a', length: 30, depth: 22, turn: 0 }];
+  d.pieces[0].cutouts = [];
+  return d;
+})();
+const QUOTE_CASES: Design[] = [makeDesign('l', 'quartz-1'), loaded, tiny];

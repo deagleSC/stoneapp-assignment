@@ -31,3 +31,13 @@ export const formatSqFt = (squareInches: number) => `${oneDecimal.format(squareI
 
 /** Inches → "18.5 lin ft". */
 export const formatLinFt = (inches: number) => `${oneDecimal.format(inches / 12)} lin ft`;
+
+const wholeDollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const withCents = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
+
+/** $2,195 — or $12.50 when there are cents. */
+export const formatMoney = (amount: number) =>
+  Number.isInteger(Math.round(amount * 100) / 100) ? wholeDollars.format(amount) : withCents.format(amount);
+
+const plain = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+export const formatNumber = (n: number) => plain.format(n);

@@ -1,13 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CounterDrawing } from '../components/CounterDrawing';
 import { LegsEditor } from '../components/LegsEditor';
-import { computeGeometry, edgeState } from '../design/geometry';
+import { QuoteBar, QuotePanel } from '../components/QuotePanel';
+import { computeGeometry } from '../design/geometry';
 import { findMaterial, materialFromLegacyName } from '../design/materials';
 import { makeDesign, type PresetId } from '../design/presets';
+import { quote as priceDesign } from '../design/pricing';
+import { estimateSeams } from '../design/seams';
 import { type DesignAction, designReducer, shapeOf } from '../design/reducer';
-import { formatDate, formatLinFt, formatSqFt } from '../lib/format';
+import { formatDate } from '../lib/format';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
@@ -60,8 +63,10 @@ function Editor({ job }: { job: Job }) {
   const geometry = useMemo(() => computeGeometry(piece.legs, piece.rotation), [piece.legs, piece.rotation]);
   const shape = shapeOf(piece);
 
-  const finishedLength = geometry.edges.filter((e) => edgeState(piece, e) === 'finished').reduce((sum, e) => sum + e.length, 0);
+  const seams = useMemo(() => estimateSeams(piece, geometry, material), [piece, geometry, material]);
+  const quote = useMemo(() => priceDesign(design), [design]);
   const valid = geometry.issues.length === 0;
+  const quoteVisible = useInView('quote');
 
   const chooseShape = (next: ShapeChoice) => {
     if (next === shape) return;
@@ -103,12 +108,13 @@ function Editor({ job }: { job: Job }) {
               </Button>
             </div>
             <div className="drawing-canvas">
-              <CounterDrawing piece={piece} geometry={geometry} material={material} highlightLeg={hoverLeg} />
+              <CounterDrawing piece={piece} geometry={geometry} material={material} highlightLeg={hoverLeg} seams={seams} />
             </div>
             <div className="drawing-footer">
               <span className="legend-item"><span className="legend-line legend-finished" /> Finished edge</span>
               <span className="legend-item"><span className="legend-wall" /> Wall</span>
               <span className="legend-item"><span className="legend-line legend-centre" /> Sink centreline</span>
+              {seams.length > 0 && <span className="legend-item"><span className="legend-line legend-seam" /> Seam (estimated)</span>}
               <span className="legend-item subtle">Grid: 1 ft</span>
             </div>
           </section>
@@ -119,26 +125,10 @@ function Editor({ job }: { job: Job }) {
         </div>
 
         <aside className="editor-side">
-          <Card title="Summary" className="summary-card">
-            <div className="summary-area">
-              <span className="summary-value num">{valid ? formatSqFt(geometry.area) : '—'}</span>
-              <span className="subtle">Countertop area</span>
-            </div>
-            <dl className="summary-list">
-              <div><dt>Material</dt><dd><Swatch material={material} size={16} /> {material.name}</dd></div>
-              <div><dt>Legs</dt><dd className="num">{piece.legs.length}</dd></div>
-              <div><dt>Finished edge</dt><dd className="num">{formatLinFt(finishedLength)}</dd></div>
-              <div><dt>Cutouts</dt><dd className="num">{piece.cutouts.length}</dd></div>
-            </dl>
-            {!valid && (
-              <div className="alert alert-danger" role="status">
-                <Icon name="alert" /> Fix the highlighted leg to see the area.
-              </div>
-            )}
-            <p className="summary-note subtle">The itemised price will appear here.</p>
-          </Card>
+          <QuotePanel quote={quote} material={material} valid={valid} />
         </aside>
       </div>
+      <QuoteBar quote={quote} hidden={quoteVisible} />
 
       <Dialog
         open={pendingShape !== null}
@@ -162,6 +152,19 @@ function Editor({ job }: { job: Job }) {
       />
     </>
   );
+}
+
+/** True while the element with this id is on screen (used to hide the mobile total bar). */
+function useInView(id: string) {
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const element = document.getElementById(id);
+    if (!element) return;
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.15 });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [id]);
+  return inView;
 }
 
 /** Tiny plan-view glyphs for the shape switcher. */

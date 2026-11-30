@@ -249,23 +249,23 @@ type Cutout = {
 **Defaults give a correct quote with no clicks:** back edges on the wall, front edges finished, ends on the wall, and an undermount sink centred on the longest leg.
 
 ### 4.3 Pricing (`src/design/pricing.ts`, pure function)
-| Line | Measure | Default (verified in Phase 4) |
-|---|---|---|
-| Material | billable sq ft (area + full-height splash, **rounded up**) × group rate | Granite G1 $40 · G2 $55 · Quartz G1 $50 · G2 $70 · Marble $85 · Quartzite $95 |
-| Fabrication & install | billable sq ft × rate | $30 |
-| Edge profile | lin ft of **finished** edges × rate | Eased, pencil, bevel included · Half bullnose $12 · Full bullnose $18 · Ogee $28 · Dupont $32 · Mitered $40 |
-| Radius corners | each | $60 |
-| Sink cutouts | each, by type | Undermount $250 · Farmhouse $225 · Drop-in $150 · Vanity $125 |
-| Other cutouts | each | Cooktop $175 · Outlet $50 |
-| Faucet holes | each | $35 |
-| Seams (estimated) | each: `ceil(len / usableSlabLen) − 1` per leg, + 1 per leg joint | $100 |
-| 4" backsplash | lin ft | $25 |
-| Tear-out | sq ft | $12 |
-| Minimum job | top-up line if subtotal < min | $750 |
+*Revised in Phase 4 after research:* retail shops quote an **installed price per sq ft by material level**, which already includes template, fabrication, install and a standard edge. Add-ons are itemised on top. This replaces the planned separate "material" and "fabrication" lines.
 
-- All rates live in one `PRICE_SHEET` constant, with source comments.
-- **Not charged:** cutouts aren't subtracted from area, and wall edges get no profile cost.
-- **Price on the frontend** for instant feedback. **Snapshot on save** (`QuoteTotal`, `AreaSqFt` columns + line items in JSON), so an issued quote doesn't silently change when rates change.
+| Line | Measure | Default |
+|---|---|---|
+| Countertop (installed) | billable sq ft (net area, corners once, cutouts **not** deducted, **rounded up**) × level rate | Granite G1 $45 · G2 $60 · Quartz G1 $55 · G2 $75 · Marble $90 · Quartzite $100 (−$5 for 2 cm) |
+| Edge profile | lin ft of **finished** edges (rounded up) × rate | Eased, bevel: included · Half bullnose $10 · Full bullnose $16 · Ogee $25 · Dupont $30 · Mitered $40 |
+| Radius corners | each (eligible corners only) | $75 |
+| Cutouts | each, by type | Undermount $250 · Farmhouse $250 · Drop-in $150 · Vanity $150 · Cooktop $150 · Outlet $40 |
+| Faucet holes | each | $35 |
+| Seams (estimated) | 1 per leg joint + run seams where a leg exceeds the usable slab length, placed clear of cutouts | $150 |
+| 4″ backsplash | lin ft of wall edges | $25 |
+| Full-height backsplash | sq ft (18″ high) at the installed rate | |
+| Tear-out | billable sq ft | $10 |
+| Minimum job | top-up line if subtotal < minimum | $650 |
+
+- Sources are in the header comment of `pricing.ts` and in §2.
+- **Snapshot on save** (Phase 6): an issued quote doesn't silently change when rates change.
 
 ### 4.4 Persistence
 The design is saved as a **single `DesignJson` column** plus queryable scalar columns (`QuoteTotal`, `AreaSqFt`, `UpdatedDate`). Reasons:
@@ -417,6 +417,23 @@ The starter + plan is pushed to a private repo `deagleSC/stoneapp-assignment` (t
 - [ ] **UI quality gate:** the quote looks good with 3 lines and with 12; the mobile summary bar works.
 
 **Commit:** `feat(pricing): itemised live quote based on researched shop pricing` (tag `phase-4`)
+
+**Status: ✅ done.** 108 unit tests and 28 browser checks pass. Notes from implementation:
+- **Research changed the model** (see §4.3). Sources:
+  - installed price by level: [HomeServe](https://www.homeserve.com/en-us/blog/cost-guide/countertop-granite-grade), [Slabwise](https://slabwise.com/guides/average-cost-of-granite-countertops);
+  - minimums of $300–900 or 15–35 sq ft: [Slabwise](https://slabwise.com/guides/how-to-set-minimum-job-size-for-countertop-fabrication);
+  - radius corners $50–150: [Slabwise](https://slabwise.com/guides/what-is-a-radius-countertop-and-what-does-it-cost-to-fabricate);
+  - seams $150–400 each or $20–40/lin ft (sources disagree).
+  
+  Sources noted that "level" isn't standardised between shops, which is a question for an expert.
+- **`seams.ts`** puts a seam at each corner, splits runs longer than a slab, and **moves run seams at least 3″ clear of cutouts** while keeping every piece within a slab. The first screenshot showed a seam through the sink; a new test then caught an off-by-one in the slab-range maths.
+- **`QuotePanel`:**
+  - laid out like an invoice: swatch, area (net and billed), lines with `qty × rate · note`, a large total and an all-in $/sq ft;
+  - warnings are shown in a soft panel;
+  - changed amounts flash (keyed remount, skipped on first render).
+- **Mobile:** a pinned total bar with "View breakdown". It hides itself when the full quote is on screen (IntersectionObserver).
+- `/dev/ui` has a quote gallery: the default L, a fully loaded U (12 lines, warnings) and a below-minimum vanity.
+- Default L: quartz G1 = **$2,195**, granite G1 = **$2,025** (the 120″ run exceeds a granite slab, so there's an extra seam).
 
 ---
 
