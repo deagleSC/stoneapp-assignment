@@ -334,6 +334,24 @@ The starter + plan is pushed to a private repo `deagleSC/stoneapp-assignment` (t
 
 **Commit:** `feat(ui): design system tokens, UI primitives and refreshed app shell` (tag `phase-2`)
 
+**Status: ✅ done.** 77 tests pass. The bundle is 245 kB (+18 kB). Notes from implementation:
+- **Accent colour is deep teal `#0f6b61`** on warm neutrals. The header is light and translucent with a bottom border (replacing the starter's dark bar), with an L-shaped logo mark.
+- **`ui/StoneTexture.tsx`** generates seeded SVG patterns per material: granite speckles, quartz grain, quartz-2 and marble veins, quartzite bands. `Swatch` uses it now, and the drawing will reuse it with a lower `strength`.
+- **New job now saves the full material name** ("Quartz · Group 1"). `materialFromLegacyName` matches full names first, then the starter's "Granite/Quartz/Marble".
+- **All pages share the 1200px container**, so content lines up with the header. Forms are centred at 600px.
+- The fixes from the first screenshot review were:
+  - swatches too faint and too similar;
+  - captions truncated (now wrap to 2 lines);
+  - New job title inside the card (moved out as a page `h1`);
+  - list and header misaligned;
+  - segmented controls stretching in grids;
+  - loading buttons looking disabled;
+  - a noisy logo;
+  - material hidden on mobile list rows (now under the name).
+- **Screenshot tooling:** headless Chrome won't go below a 500px viewport, so `/tmp/cq-shoot.sh` renders phone widths (<500) inside an iframe of the exact width.
+- **Docker gotcha:** Vite's polling watcher in Docker once missed an edit and served a stale module. If a change doesn't show up, run `docker compose restart web`.
+- Not yet reviewed visually: the open Dialog. It's covered by Phase 3's shape-switch confirmation.
+
 ---
 
 ### Phase 3: Drawing editor: draw rect, L and U (about 60 min) → *meets minimum #1*

@@ -28,7 +28,7 @@ export const MATERIALS: Material[] = [
     group: 1,
     description: 'Common colours, e.g. Luna Pearl, Uba Tuba',
     usableSlabLength: 116, // ~120" slab
-    swatch: { base: '#d9d4cc', detail: '#6f6a63', accent: '#2f2c29' },
+    swatch: { base: '#cdc8bf', detail: '#5d5850', accent: '#1f1d1b' },
   },
   {
     id: 'granite-2',
@@ -37,7 +37,7 @@ export const MATERIALS: Material[] = [
     group: 2,
     description: 'Less common colours, e.g. Colonial White, Black Pearl',
     usableSlabLength: 116,
-    swatch: { base: '#ece8e1', detail: '#9a9184', accent: '#4a4038' },
+    swatch: { base: '#efece6', detail: '#8a8378', accent: '#2b2724' },
   },
   {
     id: 'quartz-1',
@@ -46,7 +46,7 @@ export const MATERIALS: Material[] = [
     group: 1,
     description: 'Solid and fine-grain engineered colours',
     usableSlabLength: 126, // ~130" jumbo slab
-    swatch: { base: '#f1efeb', detail: '#c9c4bb', accent: '#a39d93' },
+    swatch: { base: '#ebe6de', detail: '#a89f91', accent: '#8a8172' },
   },
   {
     id: 'quartz-2',
@@ -55,7 +55,7 @@ export const MATERIALS: Material[] = [
     group: 2,
     description: 'Veined, marble-look engineered colours',
     usableSlabLength: 126,
-    swatch: { base: '#f6f5f2', detail: '#b9b4ab', accent: '#8b857b' },
+    swatch: { base: '#f6f5f2', detail: '#c2bfb9', accent: '#6f6b64' },
   },
   {
     id: 'marble',
@@ -64,7 +64,7 @@ export const MATERIALS: Material[] = [
     group: 3,
     description: 'Natural marble, e.g. Carrara, Calacatta',
     usableSlabLength: 110,
-    swatch: { base: '#f3f2ef', detail: '#a7a8ab', accent: '#7d7f84' },
+    swatch: { base: '#f3f2ef', detail: '#a3a6ad', accent: '#5f636b' },
   },
   {
     id: 'quartzite',
@@ -73,7 +73,7 @@ export const MATERIALS: Material[] = [
     group: 3,
     description: 'Natural quartzite, e.g. Taj Mahal, Sea Pearl',
     usableSlabLength: 116,
-    swatch: { base: '#ebe4d8', detail: '#c2b39b', accent: '#9c8a70' },
+    swatch: { base: '#e4d9c6', detail: '#b9a584', accent: '#86704f' },
   },
 ];
 
@@ -84,10 +84,15 @@ export function findMaterial(id: string): Material {
 }
 
 /**
- * Maps the starter's free-text Job.Material ("Granite", "Quartz", "Marble")
- * to a catalogue entry, so jobs saved before the editor existed still open.
+ * Maps the free-text Job.Material column to a catalogue entry. Matches a full
+ * name ("Quartz · Group 1") first, then the starter's plain stone names
+ * ("Granite", "Quartz", "Marble"), so older jobs still open.
  */
 export function materialFromLegacyName(name: string): Material {
-  const stone = name.trim().toLowerCase();
-  return MATERIALS.find((m) => m.stone === stone) ?? findMaterial(DEFAULT_MATERIAL_ID);
+  const text = name.trim().toLowerCase();
+  return (
+    MATERIALS.find((m) => m.name.toLowerCase() === text) ??
+    MATERIALS.find((m) => m.stone === text) ??
+    findMaterial(DEFAULT_MATERIAL_ID)
+  );
 }

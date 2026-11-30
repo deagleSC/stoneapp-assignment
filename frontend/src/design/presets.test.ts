@@ -41,5 +41,6 @@ describe('materials', () => {
     expect(materialFromLegacyName('Quartz').stone).toBe('quartz');
     expect(materialFromLegacyName('Marble').stone).toBe('marble');
     expect(materialFromLegacyName('Formica').id).toBe('quartz-1');
+    expect(materialFromLegacyName('Granite · Group 2').id).toBe('granite-2');
   });
 });
