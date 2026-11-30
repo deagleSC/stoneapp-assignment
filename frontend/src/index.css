@@ -1,19 +1,63 @@
-:root { font-family: system-ui, sans-serif; font-size: 14px; color: #1f2933; background: #f4f5f7; }
-body { margin: 0; }
-main { max-width: 960px; margin: 0 auto; padding: 16px; }
-h1 { font-size: 20px; margin: 8px 0; }
-h2 { font-size: 15px; margin: 0 0 8px; }
-a { color: #1d5fa8; }
-table { width: 100%; border-collapse: collapse; background: #fff; }
-th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e1e5ea; }
-th { font-weight: 600; background: #eef1f4; }
-.app-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; background: #22303d; }
-.app-title { color: #fff; font-weight: 600; text-decoration: none; }
-.button { background: #1d5fa8; color: #fff; border: 0; border-radius: 4px; padding: 6px 12px; font: inherit; cursor: pointer; text-decoration: none; }
-.button:disabled { opacity: 0.6; cursor: default; }
-.card { background: #fff; border: 1px solid #e1e5ea; border-radius: 4px; padding: 12px; margin: 12px 0; }
-.form { display: grid; gap: 10px; max-width: 420px; }
-.form label { display: grid; gap: 4px; }
-.form input, .form select { font: inherit; padding: 5px 6px; border: 1px solid #c4ccd4; border-radius: 4px; }
-.errors { color: #a61b1b; background: #fdecec; border: 1px solid #f3c2c2; border-radius: 4px; padding: 8px; }
-.muted { color: #66727f; }
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* shadcn/ui theme tokens (neutral base, one blue accent). Light only for now. */
+:root {
+  --radius: 0.5rem;
+  --background: oklch(0.985 0.002 247);
+  --foreground: oklch(0.21 0.02 255);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.02 255);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.02 255);
+  --primary: oklch(0.47 0.13 252);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.96 0.005 247);
+  --secondary-foreground: oklch(0.25 0.02 255);
+  --muted: oklch(0.96 0.005 247);
+  --muted-foreground: oklch(0.52 0.02 255);
+  --accent: oklch(0.95 0.015 250);
+  --accent-foreground: oklch(0.25 0.02 255);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.91 0.008 250);
+  --input: oklch(0.88 0.01 250);
+  --ring: oklch(0.6 0.12 252);
+  --header: oklch(0.27 0.03 250);
+  --header-foreground: oklch(0.98 0 0);
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-header: var(--header);
+  --color-header-foreground: var(--header-foreground);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+}

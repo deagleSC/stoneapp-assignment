@@ -195,6 +195,14 @@ The design is saved as a **single `DesignJson` column** plus queryable scalar co
 
 **Commit:** `feat(ui): adopt shadcn/ui with Tailwind v4, upgrade to React 19, add Vitest` (tag `phase-1`)
 
+**Status: ✅ done.** Notes from implementation:
+- **Vitest is pinned to 4.x**, not 5.x. Vitest 5 requires Node ≥ 22.12, but the README promises Node 20.19+ works.
+- **`shadcn init` hangs on an interactive prompt**, even with flags. `components.json` (style `new-york`, Radix, neutral, lucide) was written by hand instead, then `shadcn add` was run.
+- **The CLI wrote `import { cn } from "cn"`**, which is shadcn's new standalone `cn` package. It was replaced with the conventional local `src/lib/utils.ts` (clsx + tailwind-merge), so there's one fewer dependency.
+- `sonner` came with `next-themes`, which was removed. The app is light-only for now.
+- Theme tokens live in `src/index.css`, with an extra `header` colour for the app bar.
+- Verified: `npm test`, `npm run build`, `docker compose up --build` (`npm ci` on Node 22), `dotnet test` in Docker (2/2), and headless screenshots of all 3 pages.
+
 ---
 
 ### Phase 2: Domain core: types, units, presets, geometry (about 50 min)
