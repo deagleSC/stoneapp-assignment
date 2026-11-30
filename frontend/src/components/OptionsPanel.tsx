@@ -42,14 +42,14 @@ function currentSplash(design: Design, keys: string[]): BacksplashState | 'mixed
 export function MaterialPicker({ design, dispatch }: Omit<OptionsPanelProps, 'wallEdgeKeys'>) {
   return (
     <div className="stack">
-      <div className="option-grid option-grid-3" role="radiogroup" aria-label="Material">
+      <div className="option-grid option-grid-3 material-options" role="radiogroup" aria-label="Material">
         {MATERIALS.map((m) => (
           <label key={m.id} className="choice choice-compact">
             <input type="radio" name="material" checked={design.materialId === m.id} onChange={() => dispatch({ type: 'setMaterial', materialId: m.id })} />
             <Swatch material={m} size={32} />
             <span className="choice-text">
               <span className="choice-title">{m.name}</span>
-              <span className="choice-caption num">{formatMoney(PRICE_SHEET.installed[m.id])} / sq ft installed</span>
+              <span className="choice-caption num">{formatMoney(PRICE_SHEET.installed[m.id])} / sq ft</span>
             </span>
           </label>
         ))}

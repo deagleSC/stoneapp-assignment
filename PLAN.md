@@ -546,6 +546,15 @@ The starter + plan is pushed to a private repo `deagleSC/stoneapp-assignment` (t
   - the Options and Quote tabs scroll on their own on a phone;
   - all 54 earlier browser checks still pass.
 
+### Polish pass (requested)
+**Status: ✅ done.**
+- **A `--gutter` token** sets the page margins: 32px on desktop, 24px on tablet, 16px on phones. The header, job bar, panels and list pages all align to it.
+- **The editor panes are floating rounded cards** with 16px gaps on the warm background. The job bar sits on the page (no white strip) with a bordered back button. The drawing canvas has a soft radial wash. Panels have subtle thin scrollbars.
+- **The options column has roomier sections**, and the quote pane is the card itself, with no double border.
+- **Materials are a single-column list in narrow columns**, so names no longer wrap. Tabs on tablet and phone are a segmented pill. Rotate is icon-only on phones, and "Not priced" no longer wraps.
+- **Fixed during review:** the new 3-column rule overrode the tablet single-column rule. It's now scoped to ≥1100px.
+- **Verified:** all 68 browser checks (layout 14, editor 28, Phase 5 14, save 12), 131 unit tests and the build pass. The dev DB was reset to the sample jobs.
+
 ### Phase 7: Polish, delivery and ANSWERS.md (about 45 min)
 **Scope**
 - **Design review pass:** screenshot every screen at both widths and fix the top 5–10 visual issues. Remove `/dev/ui`.

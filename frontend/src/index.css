@@ -777,3 +777,100 @@ main { min-height: 0; overflow: hidden; }
   .job-bar .page-actions { width: auto; }
   .workspace-alert { margin: var(--space-2) var(--space-4) 0; }
 }
+
+/* Polish pass: breathing room and floating panels ------------------------- */
+:root { --gutter: 32px; }
+@media (max-width: 1099px) { :root { --gutter: 24px; } }
+@media (max-width: 640px) { :root { --gutter: 16px; } }
+
+.container { padding: 0 var(--gutter); }
+.app-header-inner { height: 60px; }
+.page { padding-top: var(--space-6); }
+
+/* Subtle scrollbars inside panels */
+.pane, .scroll-area { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.pane::-webkit-scrollbar, .scroll-area::-webkit-scrollbar { width: 10px; }
+.pane::-webkit-scrollbar-thumb, .scroll-area::-webkit-scrollbar-thumb {
+  background: var(--border-strong); border-radius: 999px; border: 3px solid transparent; background-clip: content-box;
+}
+
+/* Job bar sits on the page background, aligned with the gutters */
+.job-bar {
+  background: transparent; border-bottom: 0;
+  padding: var(--space-5) var(--gutter) var(--space-4);
+  gap: var(--space-4);
+}
+.job-bar > .icon-btn { width: 36px; height: 36px; border: 1px solid var(--border-strong); background: var(--surface); box-shadow: var(--shadow-sm); }
+.job-bar-title h1 { font-size: 22px; letter-spacing: -0.015em; }
+.job-bar-meta { font-size: var(--text-sm); gap: 8px; margin-top: 2px; }
+.workspace-alert { margin: 0 var(--gutter) var(--space-4); }
+
+/* Three floating panels with gaps */
+.workspace-columns { gap: var(--space-4); padding: 0 var(--gutter) var(--gutter); }
+@media (min-width: 1100px) {
+  .workspace-columns { grid-template-columns: minmax(340px, 400px) minmax(0, 1fr) minmax(300px, 350px); }
+}
+.workspace .pane {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.pane-options, .pane-quote { border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+.pane-drawing.drawing-card { border-radius: var(--radius-lg); }
+.pane-drawing .drawing-toolbar { padding: var(--space-3) var(--space-4); }
+.pane-drawing .drawing-canvas {
+  background:
+    radial-gradient(ellipse at center, var(--surface) 0%, var(--surface-2) 75%);
+}
+
+/* Options panel sections */
+.panel-section { padding: var(--space-5); }
+.panel-section:last-child { border-bottom: 0; }
+.panel-section h2 { font-size: 15px; display: flex; align-items: center; gap: var(--space-2); }
+.panel-hint { margin: 4px 0 var(--space-4); line-height: 1.45; }
+
+/* Quote pane: the panel is the card */
+.pane-quote { padding: 0; }
+.pane-quote .quote { border: 0; box-shadow: none; background: transparent; border-radius: 0; padding: var(--space-5); }
+.quote-header { padding-bottom: var(--space-1); }
+.quote-total { padding-top: var(--space-5); }
+.quote-total-value { font-size: 32px; }
+
+/* Tabs on tablet and phone */
+@media (max-width: 1099px) {
+  .workspace-tabs {
+    margin: 0 var(--gutter) var(--space-3);
+    padding: 3px; gap: 2px;
+    background: var(--surface-sunken); border: 1px solid var(--border);
+    border-radius: calc(var(--radius-sm) + 3px);
+  }
+  .workspace-tab {
+    border: 0; margin: 0; border-radius: var(--radius-sm);
+    padding: 7px var(--space-3);
+  }
+  .workspace-tab[aria-selected='true'] {
+    background: var(--surface); color: var(--text);
+    box-shadow: var(--shadow-sm), 0 0 0 1px var(--border);
+  }
+  .job-bar { padding: var(--space-4) var(--gutter) var(--space-3); }
+  .workspace .pane { border: 1px solid var(--border); }
+}
+@media (max-width: 640px) {
+  .job-bar-title h1 { font-size: 18px; }
+  .panel-section { padding: var(--space-4); }
+}
+
+/* Materials read best as a list in a narrow column */
+@container (max-width: 560px) {
+  .material-options { grid-template-columns: 1fr; gap: 6px; }
+  .material-options .choice-compact { min-height: 0; padding: 10px var(--space-3); }
+  .material-options .choice-text { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); width: 100%; }
+  .material-options .choice-caption { white-space: nowrap; }
+}
+
+.quote-cell { white-space: nowrap; }
+@media (max-width: 640px) {
+  .rotate-label { display: none; }
+  .drawing-toolbar { flex-wrap: nowrap; }
+}

@@ -225,8 +225,8 @@ function Editor({ job }: { job: Job }) {
               ]}
             />
             <span className="toolbar-spacer" />
-            <Button size="sm" variant="ghost" icon="rotate" onClick={() => act({ type: 'rotate', degrees: 90 })}>
-              Rotate
+            <Button size="sm" variant="ghost" icon="rotate" onClick={() => act({ type: 'rotate', degrees: 90 })} aria-label="Rotate 90°" title="Rotate 90°">
+              <span className="rotate-label">Rotate</span>
             </Button>
           </div>
           <div className="drawing-canvas">
