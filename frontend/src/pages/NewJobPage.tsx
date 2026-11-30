@@ -54,7 +54,7 @@ export function NewJobPage() {
           </div>
           <div className="grid gap-2">
             <Label htmlFor="material">Material</Label>
-            <Select value={material} onValueChange={setMaterial}>
+            <Select value={material} onValueChange={(value) => value && setMaterial(value)}>
               <SelectTrigger id="material" className="w-full">
                 <SelectValue />
               </SelectTrigger>

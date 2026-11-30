@@ -71,7 +71,7 @@ Most of the value is in the **custom SVG drawing**, and no library helps there. 
 ### Options considered
 | Option | Pros | Cons | Verdict |
 |---|---|---|---|
-| **shadcn/ui** (Tailwind v4 + Radix, components copied into the repo) | Polished, modern default look. Code is **owned**, so components can be tweaked, for example the dimension input. Accessible Radix primitives. Only the components used are added. Widely recognised by reviewers. | Needs Tailwind v4 and an `@/` path alias. **Current components target React 19.** `forwardRef` was removed ([shadcn React 19 notes](https://ui.shadcn.com/docs/react-19), [Tailwind v4 changelog](https://ui.shadcn.com/docs/changelog/2025-02-tailwind-v4)). On React 18, `asChild` triggers (Tooltip, Popover) wouldn't receive refs. | ✅ **Chosen**, with an upgrade to React 19 |
+| **shadcn/ui** (Tailwind v4, components copied into the repo; CLI default primitives are **Base UI**, with Radix and React Aria as alternatives) | Polished, modern default look. Code is **owned**, so components can be tweaked, for example the dimension input. Accessible headless primitives. Only the components used are added. Widely recognised by reviewers. | Needs Tailwind v4 and an `@/` path alias. **Current components target React 19.** `forwardRef` was removed ([shadcn React 19 notes](https://ui.shadcn.com/docs/react-19), [Tailwind v4 changelog](https://ui.shadcn.com/docs/changelog/2025-02-tailwind-v4)). On React 18, trigger composition (Tooltip, Popover) wouldn't receive refs. | ✅ **Chosen**, with an upgrade to React 19 |
 | Mantine | Very complete, including NumberInput and SegmentedControl. Good forms. No Tailwind needed. | Larger, with its own theming system. Its NumberInput doesn't help with feet-and-inches entry, which we must build anyway. | Good runner-up |
 | MUI | Mature, huge component set | Heavy, Emotion runtime CSS-in-JS. The Material look feels consumer, not trade tool. | ✗ |
 | React Aria Components | Best-in-class accessibility | Unstyled, so all the styling time is ours | ✗ for this timebox |
@@ -79,7 +79,7 @@ Most of the value is in the **custom SVG drawing**, and no library helps there. 
 | Keep plain CSS | Zero setup | Slower to build tooltips, popovers and toasts well | ✗ |
 
 ### Decision
-**shadcn/ui on Tailwind v4, with React upgraded 18 → 19** in Phase 1.
+**shadcn/ui on Tailwind v4, initialised with the CLI defaults (Base UI primitives, `base-nova` style, neutral, Geist font, lucide icons), with React upgraded 18 → 19** in Phase 1.
 - The React 19 upgrade is low-risk here. The app is three small pages, and TanStack Query 5 and React Router 7 both support React 19.
 - Use the official Vite install guide ([ui.shadcn.com/docs/installation/vite](https://ui.shadcn.com/docs/installation/vite)): the `@tailwindcss/vite` plugin and an `@` alias to `src` in both `vite.config.ts` and `tsconfig.json`.
 - Components to add, only these: `button input label select toggle-group card table badge separator tooltip popover dialog sonner`.
@@ -197,10 +197,13 @@ The design is saved as a **single `DesignJson` column** plus queryable scalar co
 
 **Status: ✅ done.** Notes from implementation:
 - **Vitest is pinned to 4.x**, not 5.x. Vitest 5 requires Node ≥ 22.12, but the README promises Node 20.19+ works.
-- **`shadcn init` hangs on an interactive prompt**, even with flags. `components.json` (style `new-york`, Radix, neutral, lucide) was written by hand instead, then `shadcn add` was run.
-- **The CLI wrote `import { cn } from "cn"`**, which is shadcn's new standalone `cn` package. It was replaced with the conventional local `src/lib/utils.ts` (clsx + tailwind-merge), so there's one fewer dependency.
-- `sonner` came with `next-themes`, which was removed. The app is light-only for now.
-- Theme tokens live in `src/index.css`, with an extra `header` colour for the app bar.
+- **`shadcn init` was run with its defaults:** Base UI, the Nova preset (`base-nova`), neutral, Geist font, `cn` package, and `next-themes` for sonner. Under a pseudo-terminal the CLI stalls at "Preflight checks", so the default answers were passed as flags (`-b base -p nova`) in a non-interactive shell. Then `shadcn add` was run for the components.
+- **Base UI vs Radix API differences to remember:**
+  - there's no `asChild`; use the `render` prop, or style a `Link` with `buttonVariants(...)`;
+  - `TooltipProvider` takes `delay`;
+  - `Select.onValueChange` can pass `null`.
+- The production bundle is a little over 500 kB (a Vite warning only). Split by route later if needed.
+- Theme tokens are the generated ones in `src/index.css`, plus an extra `header` colour for the app bar.
 - Verified: `npm test`, `npm run build`, `docker compose up --build` (`npm ci` on Node 22), `dotnet test` in Docker (2/2), and headless screenshots of all 3 pages.
 
 ---
