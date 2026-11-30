@@ -15,6 +15,7 @@ interface DialogProps {
 /**
  * Native <dialog> shown with showModal(): the browser handles the focus trap,
  * Esc to close, the backdrop and returning focus to the trigger.
+ * Mark the button that should get focus first with data-autofocus.
  */
 export function Dialog({ open, onClose, title, description, footer, children, size = 'sm' }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -24,7 +25,11 @@ export function Dialog({ open, onClose, title, description, footer, children, si
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // Start on the element marked data-autofocus (usually the safe choice), else the browser default.
+      dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 

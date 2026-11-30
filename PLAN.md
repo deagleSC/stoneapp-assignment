@@ -380,6 +380,21 @@ The starter + plan is pushed to a private repo `deagleSC/stoneapp-assignment` (t
 
 **Commit:** `feat(editor): dimensioned plan drawing with stone texture; draw rect, L and U` (tag `phase-3`)
 
+**Status: ✅ done.** 86 unit tests pass, plus 25 browser interaction checks. The bundle is 271 kB. Notes from implementation:
+- **The drawing works in inches.** A ResizeObserver gives inches-per-pixel, so labels, ticks and padding stay a constant pixel size at any scale, and strokes use `non-scaling-stroke`. Dimension labels sit on white pills.
+  - Wall lengths are shown outside.
+  - Front-edge lengths and end depths are shown on the open sides.
+- **`MeasureInput`** accepts feet/inch text, commits on Enter or blur, and reverts on Esc. ↑/↓ step ½″; Shift steps 1′ for lengths and 1″ for depths. A rejected entry stays visible with an inline error until it's fixed, and focus is tracked in a ref so a blur doesn't wipe it.
+- **Corner UI:** angle (30–150°) plus Left/Right. Internally `turn = ±(180 − angle)`.
+- **Shape switching** asks for confirmation only after edits (an `edited` flag). The dialog focuses "Keep editing" via a new `data-autofocus` hook in `Dialog`.
+- **Hovering a leg row** highlights that leg and its number badge on the drawing.
+- **Removing a leg** renumbers edge and backsplash overrides and cutouts, and resets corner overrides.
+- **The texture got a `grain` option.** The drawing uses fine grain (0.45) and lower strength, so it reads as stone, not polka dots.
+- **The `/dev/ui` gallery now has drawing edge cases:** U, vanity, 135° corner, L with peninsula and cooktop, an invalid leg, and a 16′ galley. `?dialog=1` opens the dialog for screenshots.
+- **Browser interaction checks** use a dependency-free Chrome DevTools Protocol script (kept outside the repo in `/tmp/cq-tools`). It types into the real inputs and presses Enter, Tab, Esc and the arrows. It also checks the area and dimension updates, dialog focus and Esc, and that there are no console errors.
+- **Docker watcher again:** a second missed edit needed `docker compose restart web`.
+- **Not done (deferred):** the shape-change morph animation, and the leg-length centreline dimension for sinks (Phase 5).
+
 ---
 
 ### Phase 4: Pricing engine and quote panel (about 50 min) → *meets minimum #3*

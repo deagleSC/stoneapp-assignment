@@ -24,13 +24,16 @@ interface StonePatternProps {
   size?: number;
   /** Multiplies the contrast of the texture (1 = default). */
   strength?: number;
+  /** Multiplies the size of speckles and grain; below 1 gives a finer stone. */
+  grain?: number;
 }
 
 /** An SVG <pattern> to place inside <defs>; fill shapes with url(#id). */
-export function StonePattern({ id, material, size = 60, strength = 1 }: StonePatternProps) {
+export function StonePattern({ id, material, size = 60, strength = 1, grain = 1 }: StonePatternProps) {
   const rand = random(seedFrom(material.id));
   const { base, detail, accent } = material.swatch;
   const s = size;
+  const g = grain * (s / 60);
   const shapes: JSX.Element[] = [];
 
   if (material.stone === 'granite') {
@@ -42,7 +45,7 @@ export function StonePattern({ id, material, size = 60, strength = 1 }: StonePat
           key={i}
           cx={rand() * s}
           cy={rand() * s}
-          r={(big ? 0.9 + rand() * 0.9 : 0.25 + rand() * 0.5) * (s / 60)}
+          r={(big ? 0.9 + rand() * 0.9 : 0.25 + rand() * 0.5) * g}
           fill={rand() < 0.35 ? accent : detail}
           opacity={Math.min(1, (0.45 + rand() * 0.4) * strength)}
         />,
@@ -52,7 +55,7 @@ export function StonePattern({ id, material, size = 60, strength = 1 }: StonePat
     // Fine, even grain; group 2 adds a faint vein.
     for (let i = 0; i < 160; i++)
       shapes.push(
-        <circle key={i} cx={rand() * s} cy={rand() * s} r={(0.25 + rand() * 0.35) * (s / 60)} fill={rand() < 0.2 ? accent : detail} opacity={0.5 * strength} />,
+        <circle key={i} cx={rand() * s} cy={rand() * s} r={(0.25 + rand() * 0.35) * g} fill={rand() < 0.2 ? accent : detail} opacity={0.5 * strength} />,
       );
     if (material.group > 1) {
       shapes.push(vein('v1', rand, s, detail, 2.2, 0.22 * strength));

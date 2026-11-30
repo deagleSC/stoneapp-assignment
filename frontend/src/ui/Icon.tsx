@@ -18,6 +18,8 @@ const PATHS = {
   layers: 'M12 3.5l9 5-9 5-9-5 9-5zM3 13.5l9 5 9-5',
   file: 'M6 3.5h8l4 4v13H6zM14 3.5v4h4',
   save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
+  rotate: 'M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5',
+  minus: 'M5 12h14',
 } as const;
 
 export type IconName = keyof typeof PATHS;

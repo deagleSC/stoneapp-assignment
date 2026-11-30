@@ -2,6 +2,11 @@
 // Removed before hand-in (Phase 7).
 
 import { useState } from 'react';
+import { CounterDrawing } from '../components/CounterDrawing';
+import { computeGeometry } from '../design/geometry';
+import { findMaterial } from '../design/materials';
+import { makeCutout, makePiece } from '../design/presets';
+import type { Piece } from '../design/types';
 import { MATERIALS } from '../design/materials';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -20,7 +25,7 @@ const ICONS: IconName[] = ['plus', 'check', 'x', 'trash', 'alert', 'info', 'chev
 export function DevUiPage() {
   const [shape, setShape] = useState<'rect' | 'l' | 'u'>('l');
   const [turn, setTurn] = useState<'left' | 'right'>('right');
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(() => new URLSearchParams(location.search).has('dialog'));
 
   return (
     <div className="container page gallery">
@@ -30,6 +35,19 @@ export function DevUiPage() {
           <p>Every primitive in every state. Development only.</p>
         </div>
       </div>
+
+      <Card title="Drawings" description="Edge cases for the plan view.">
+        <div className="gallery-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))' }}>
+          {DRAWING_CASES.map(({ title, piece, materialId }) => (
+            <div key={title} className="card drawing-card">
+              <div className="drawing-toolbar"><strong>{title}</strong></div>
+              <div className="drawing-canvas" style={{ ['--drawing-h' as string]: '300px' }}>
+                <CounterDrawing piece={piece} geometry={computeGeometry(piece.legs, piece.rotation)} material={findMaterial(materialId)} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
 
       <Card title="Colour tokens">
         <div className="gallery-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))' }}>
@@ -165,7 +183,7 @@ export function DevUiPage() {
             description="Your current legs and cutouts will be replaced."
             footer={
               <>
-                <Button variant="ghost" onClick={() => setDialogOpen(false)}>Cancel</Button>
+                <Button variant="ghost" onClick={() => setDialogOpen(false)} data-autofocus>Cancel</Button>
                 <Button variant="primary" onClick={() => setDialogOpen(false)}>Switch shape</Button>
               </>
             }
@@ -188,3 +206,28 @@ export function DevUiPage() {
     </div>
   );
 }
+
+function withLegs(base: Piece, legs: [number, number, number][], extra: Partial<Piece> = {}): Piece {
+  return { ...base, legs: legs.map(([length, depth, turn], i) => ({ id: `l${i}`, length, depth, turn })), ...extra };
+}
+
+const DRAWING_CASES: { title: string; piece: Piece; materialId: string }[] = [
+  { title: 'U-shape, quartz', piece: makePiece('u'), materialId: 'quartz-2' },
+  { title: 'Vanity, marble', piece: makePiece('vanity'), materialId: 'marble' },
+  {
+    title: '135° corner, exposed end',
+    piece: withLegs(makePiece('l'), [[120, 25.5, 45], [72, 25.5, 0]], { edges: { 'end.end': 'finished' } }),
+    materialId: 'quartzite',
+  },
+  {
+    title: 'L with a peninsula and cooktop',
+    // The second leg sticks out into the room: its back is a finished edge, not a wall.
+    piece: withLegs(makePiece('l'), [[120, 25.5, 90], [78, 30, 0]], {
+      edges: { 'leg1.back': 'finished', 'end.end': 'finished' },
+      cutouts: [makeCutout('cooktop', 0, 54), makeCutout('undermount-sink', 1, 50)],
+    }),
+    materialId: 'granite-2',
+  },
+  { title: 'Invalid: leg too short', piece: withLegs(makePiece('l'), [[120, 25.5, 90], [18, 25.5, 0]]), materialId: 'quartz-1' },
+  { title: 'Long galley, 16 ft', piece: withLegs(makePiece('rect'), [[192, 25.5, 0]], { cutouts: [makeCutout('farmhouse-sink', 0, 96)] }), materialId: 'granite-1' },
+];

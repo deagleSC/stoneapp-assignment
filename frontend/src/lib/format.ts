@@ -23,3 +23,11 @@ export function formatRelative(iso: string, now = new Date()): string {
 
 /** "Nov 30, 2026". */
 export const formatDate = (iso: string) => shortDate.format(new Date(iso));
+
+const oneDecimal = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** Square inches → "31.6 sq ft". */
+export const formatSqFt = (squareInches: number) => `${oneDecimal.format(squareInches / 144)} sq ft`;
+
+/** Inches → "18.5 lin ft". */
+export const formatLinFt = (inches: number) => `${oneDecimal.format(inches / 12)} lin ft`;
