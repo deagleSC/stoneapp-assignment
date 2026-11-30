@@ -17,6 +17,7 @@
 //   Radius corners: slabwise.com/guides/what-is-a-radius-countertop-and-what-does-it-cost-to-fabricate
 //   Minimum job: slabwise.com/guides/how-to-set-minimum-job-size-for-countertop-fabrication
 
+import { checkCutouts, checkOverhangs } from './checks';
 import { canRadiusCorner, computeGeometry, edgeState } from './geometry';
 import { findMaterial } from './materials';
 import { estimateSeams } from './seams';
@@ -37,7 +38,7 @@ export const EDGE_PROFILES: EdgeProfile[] = [
   { id: 'full-bullnose', name: 'Full bullnose', rate: 16, description: 'Fully rounded front.' },
   { id: 'ogee', name: 'Ogee', rate: 25, description: 'Classic S-curve.' },
   { id: 'dupont', name: 'Dupont', rate: 30, description: 'Step down into a rounded edge.' },
-  { id: 'mitered', name: 'Mitered (thick look)', rate: 40, description: 'A strip mitered on to look 2–3″ thick.' },
+  { id: 'mitered', name: 'Mitered', rate: 40, description: 'A strip mitered on to look 2–3″ thick.' },
 ];
 
 export const CUTOUT_LABELS: Record<CutoutType, string> = {
@@ -124,6 +125,8 @@ export function quote(design: Design, sheet: PriceSheet = PRICE_SHEET): Quote {
       warnings.push(
         `Leg ${legIndex + 1} is longer than one ${material.stone} slab, so it needs ${runSeams.filter((s) => s.legIndex === legIndex).length === 1 ? 'a seam' : 'seams'}.`,
       );
+
+    warnings.push(...checkCutouts(piece).map((p) => p.message), ...checkOverhangs(piece));
 
     for (const cutout of piece.cutouts) {
       cutoutCounts.set(cutout.type, (cutoutCounts.get(cutout.type) ?? 0) + 1);

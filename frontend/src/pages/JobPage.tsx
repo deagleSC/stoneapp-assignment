@@ -1,12 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CounterDrawing } from '../components/CounterDrawing';
+import { CounterDrawing, describeEdge, type DrawingItem, type Emphasis } from '../components/CounterDrawing';
+import { CutoutDialog, CutoutsEditor } from '../components/CutoutsEditor';
+import { EdgePicker, ExtrasPanel, MaterialPicker } from '../components/OptionsPanel';
 import { LegsEditor } from '../components/LegsEditor';
 import { QuoteBar, QuotePanel } from '../components/QuotePanel';
-import { computeGeometry } from '../design/geometry';
+import { CUTOUT_NAMES, checkCutouts, freeSpot } from '../design/checks';
+import { canRadiusCorner, computeGeometry, edgeState } from '../design/geometry';
 import { findMaterial, materialFromLegacyName } from '../design/materials';
-import { makeDesign, type PresetId } from '../design/presets';
+import { CUTOUT_SIZES, makeCutout, makeDesign, type PresetId } from '../design/presets';
+import type { CutoutType } from '../design/types';
+import { formatFeetInches } from '../design/units';
 import { quote as priceDesign } from '../design/pricing';
 import { estimateSeams } from '../design/seams';
 import { type DesignAction, designReducer, shapeOf } from '../design/reducer';
@@ -52,6 +57,9 @@ function Editor({ job }: { job: Job }) {
   const [edited, setEdited] = useState(false);
   const [hoverLeg, setHoverLeg] = useState<number | null>(null);
   const [pendingShape, setPendingShape] = useState<ShapeChoice | null>(null);
+  const [activeItem, setActiveItem] = useState<DrawingItem | null>(null);
+  const [hoverLine, setHoverLine] = useState<string | null>(null);
+  const [editingCutout, setEditingCutout] = useState<string | null>(null);
 
   const act = (action: DesignAction) => {
     setEdited(action.type !== 'applyPreset');
@@ -67,6 +75,17 @@ function Editor({ job }: { job: Job }) {
   const quote = useMemo(() => priceDesign(design), [design]);
   const valid = geometry.issues.length === 0;
   const quoteVisible = useInView('quote');
+  const problems = useMemo(() => checkCutouts(piece), [piece]);
+  const problemIds = useMemo(() => new Set(problems.map((p) => p.cutoutId)), [problems]);
+  const wallEdgeKeys = geometry.edges.filter((e) => edgeState(piece, e) === 'wall').map((e) => e.key);
+  const emphasis = useMemo(() => emphasisFor(hoverLine, piece, geometry, seams.length > 0), [hoverLine, piece, geometry, seams]);
+
+  const addCutout = (type: CutoutType) => {
+    const spot = freeSpot(piece, CUTOUT_SIZES[type].width);
+    const cutout = makeCutout(type, spot.legIndex, spot.offset);
+    act({ type: 'addCutout', cutout });
+    setEditingCutout(cutout.id);
+  };
 
   const chooseShape = (next: ShapeChoice) => {
     if (next === shape) return;
@@ -108,7 +127,23 @@ function Editor({ job }: { job: Job }) {
               </Button>
             </div>
             <div className="drawing-canvas">
-              <CounterDrawing piece={piece} geometry={geometry} material={material} highlightLeg={hoverLeg} seams={seams} />
+              <CounterDrawing
+                piece={piece}
+                geometry={geometry}
+                material={material}
+                highlightLeg={hoverLeg}
+                seams={seams}
+                emphasis={emphasis}
+                activeItem={activeItem}
+                problemCutouts={problemIds}
+                onItemHover={setActiveItem}
+                onToggleEdge={(edge) => act({ type: 'setEdge', key: edge.key, state: edgeState(piece, edge) === 'finished' ? 'wall' : 'finished' })}
+                onToggleCorner={(corner) => act({ type: 'toggleCorner', key: corner.key })}
+                onEditCutout={setEditingCutout}
+              />
+            </div>
+            <div className="drawing-info" aria-live="polite">
+              <InfoText item={activeItem} piece={piece} geometry={geometry} />
             </div>
             <div className="drawing-footer">
               <span className="legend-item"><span className="legend-line legend-finished" /> Finished edge</span>
@@ -122,13 +157,46 @@ function Editor({ job }: { job: Job }) {
           <Card title="Shape" description="Measure each run along the wall, the way you'd run a tape. Corners are counted once.">
             <LegsEditor legs={piece.legs} issues={geometry.issues} dispatch={act} onHoverLeg={setHoverLeg} />
           </Card>
+          <Card title="Material" description="Priced per sq ft installed: template, fabrication, delivery and install.">
+            <MaterialPicker design={design} dispatch={act} />
+          </Card>
+          <Card title="Edge profile" description="Applies to every finished edge. Click edges on the drawing to choose which are finished.">
+            <EdgePicker design={design} dispatch={act} />
+          </Card>
+          <div className="editor-pair">
+            <Card title="Sinks & cutouts" description="Click one on the drawing to edit it.">
+              <CutoutsEditor
+                cutouts={piece.cutouts} legs={piece.legs} problems={problems} dispatch={act}
+                onAdd={addCutout} onEdit={setEditingCutout}
+                onHover={(id) => setActiveItem(id ? { kind: 'cutout', id } : null)}
+              />
+            </Card>
+            <Card title="Extras">
+              <ExtrasPanel design={design} dispatch={act} wallEdgeKeys={wallEdgeKeys} />
+            </Card>
+          </div>
         </div>
 
         <aside className="editor-side">
-          <QuotePanel quote={quote} material={material} valid={valid} />
+          <QuotePanel quote={quote} material={material} valid={valid} onHoverLine={setHoverLine} />
         </aside>
       </div>
       <QuoteBar quote={quote} hidden={quoteVisible} />
+
+      <CutoutDialog
+        key={editingCutout ?? 'none'}
+        cutout={piece.cutouts.find((c) => c.id === editingCutout) ?? null}
+        legs={piece.legs}
+        onClose={() => setEditingCutout(null)}
+        onSave={({ id, ...patch }) => {
+          act({ type: 'updateCutout', id, patch });
+          setEditingCutout(null);
+        }}
+        onDelete={(id) => {
+          act({ type: 'removeCutout', id });
+          setEditingCutout(null);
+        }}
+      />
 
       <Dialog
         open={pendingShape !== null}
@@ -152,6 +220,47 @@ function Editor({ job }: { job: Job }) {
       />
     </>
   );
+}
+
+/** What the hovered quote line charges for, to highlight on the drawing. */
+function emphasisFor(key: string | null, piece: ReturnType<typeof designReducer>['pieces'][number], geometry: ReturnType<typeof computeGeometry>, hasSeams: boolean): Emphasis | null {
+  if (!key) return null;
+  const finished = geometry.edges.filter((e) => edgeState(piece, e) === 'finished').map((e) => e.key);
+  if (key === 'edge') return { edges: finished };
+  if (key === 'radius') return { corners: geometry.corners.filter((c) => piece.corners[c.key] === 'radius' && canRadiusCorner(piece, geometry, c)).map((c) => c.key) };
+  if (key === 'seams') return hasSeams ? { seams: true } : null;
+  if (key === 'faucet') return { cutouts: piece.cutouts.filter((c) => c.faucetHoles > 0).map((c) => c.id) };
+  if (key.startsWith('cutout-')) return { cutouts: piece.cutouts.filter((c) => `cutout-${c.type}` === key).map((c) => c.id) };
+  if (key.startsWith('splash-')) {
+    const value = key === 'splash-4in' ? '4in' : 'full';
+    return { edges: Object.entries(piece.backsplash).filter(([, v]) => v === value).map(([k]) => k) };
+  }
+  return null;
+}
+
+/** One line under the drawing describing what's under the pointer, or how to use it. */
+function InfoText({ item, piece, geometry }: { item: DrawingItem | null; piece: ReturnType<typeof designReducer>['pieces'][number]; geometry: ReturnType<typeof computeGeometry> }) {
+  if (item?.kind === 'edge') {
+    const edge = geometry.edges.find((e) => e.key === item.key);
+    if (edge) {
+      const state = edgeState(piece, edge);
+      return (
+        <>
+          <strong>{describeEdge(edge)}</strong> · {formatFeetInches(edge.length)} · {state === 'finished' ? 'finished' : 'against a wall'}
+          <span className="subtle"> · Click to mark as {state === 'finished' ? 'against a wall' : 'finished'}</span>
+        </>
+      );
+    }
+  }
+  if (item?.kind === 'corner') {
+    const round = piece.corners[item.key] === 'radius';
+    return <><strong>Outside corner</strong> · {round ? 'rounded' : 'square'}<span className="subtle"> · Click to make it {round ? 'square' : 'rounded'}</span></>;
+  }
+  if (item?.kind === 'cutout') {
+    const c = piece.cutouts.find((x) => x.id === item.id);
+    if (c) return <><strong>{CUTOUT_NAMES[c.type]}</strong> · leg {c.legIndex + 1}, centre at {formatFeetInches(c.offset)}<span className="subtle"> · Click to edit</span></>;
+  }
+  return <span className="subtle"><Icon name="info" size={13} /> Click an edge to switch it between finished and wall · click a dot to round a corner · click a sink to edit it</span>;
 }
 
 /** True while the element with this id is on screen (used to hide the mobile total bar). */

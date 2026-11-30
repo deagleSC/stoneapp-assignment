@@ -466,6 +466,20 @@ The starter + plan is pushed to a private repo `deagleSC/stoneapp-assignment` (t
 
 **Commit:** `feat(editor): materials, edge/corner toggles on drawing, cutouts and backsplash` (tag `phase-5`)
 
+**Status: ✅ done.** 123 unit tests pass, plus 14 new and 28 existing browser checks. Notes from implementation:
+- **The drawing is interactive.** Edges have wide invisible hit lines, eligible outside corners have dot handles, and cutouts are buttons. All of them work with Tab and Enter/Space, and an info bar under the drawing describes the hovered or focused item.
+- **Radius corners are drawn as real rounds.** The outline and the adjacent edges are trimmed by 3″.
+- **The backsplash is drawn as a stone strip on the wall side.** One control sets it for every wall edge; per-edge differences show as "mixed".
+- **`checks.ts`** flags cutouts that run into a corner square or end (with 3″ clearance), are too deep for the leg, overlap another cutout, or sit on a removed leg. It also flags overhangs over 10″. Warnings show on the cutout row, in the quote, and in amber on the drawing.
+- **`freeSpot`** places a new cutout in the middle of the usable part of the longest leg, avoiding existing cutouts.
+- **Quote lines and the drawing are linked:** hovering a quote line highlights what it charges for (finished edges, corners, cutouts, seams, backsplash).
+- **Screenshot review fixes:**
+  - edge-profile icons were unreadable (now zoomed in on the face);
+  - a leg badge sat over the cooktop (badges now dodge cutouts);
+  - the cutout dialog focused × because its draft arrived a render late (it's now remounted per cutout);
+  - dialog inputs were shorter than the select.
+- **Test harness fixes:** Chrome focus emulation, an SVG click helper, and selecting the open dialog when there are several.
+
 ---
 
 ### Phase 6: Persistence, backend and list screens (about 45 min)

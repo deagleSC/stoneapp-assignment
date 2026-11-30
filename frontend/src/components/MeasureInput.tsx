@@ -16,6 +16,7 @@ interface MeasureInputProps {
   /** Reports a validation message (or null) so the parent can show it. */
   onError?: (message: string | null) => void;
   className?: string;
+  size?: 'sm' | 'md';
 }
 
 const STEP = { 'ft-in': 0.5, in: 0.5, deg: 5 };
@@ -43,7 +44,7 @@ function describeRange(kind: MeasureInputProps['kind'], min: number, max: number
  * (10'6", 10 6, 126 1/2, 25½), commits on Enter or blur, reformats nicely,
  * and steps with the arrow keys (½″, or 1′ / 1″ with Shift).
  */
-export function MeasureInput({ id, value, onCommit, kind, min, max, onError, className, ...aria }: MeasureInputProps) {
+export function MeasureInput({ id, value, onCommit, kind, min, max, onError, className, size = 'sm', ...aria }: MeasureInputProps) {
   const [text, setText] = useState(() => format(kind, value));
   const focused = useRef(false);
   const [invalid, setInvalid] = useState(false);
@@ -104,7 +105,7 @@ export function MeasureInput({ id, value, onCommit, kind, min, max, onError, cla
   return (
     <Input
       id={id}
-      className={['input-sm', 'num', 'measure-input', className].filter(Boolean).join(' ')}
+      className={[size === 'sm' ? 'input-sm' : '', 'num', 'measure-input', className].filter(Boolean).join(' ')}
       value={text}
       inputMode={kind === 'deg' ? 'decimal' : 'text'}
       autoComplete="off"

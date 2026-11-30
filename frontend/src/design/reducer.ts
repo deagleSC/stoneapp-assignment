@@ -3,7 +3,7 @@
 
 import { newId } from './ids';
 import { makePiece, type PresetId, STANDARD_DEPTH } from './presets';
-import type { Design, Leg, Piece } from './types';
+import type { BacksplashState, Cutout, Design, EdgeState, Leg, Piece, Thickness } from './types';
 
 export type DesignAction =
   | { type: 'applyPreset'; preset: PresetId }
@@ -11,6 +11,16 @@ export type DesignAction =
   | { type: 'addLeg' }
   | { type: 'removeLeg'; index: number }
   | { type: 'rotate'; degrees: number }
+  | { type: 'setMaterial'; materialId: string }
+  | { type: 'setThickness'; thickness: Thickness }
+  | { type: 'setEdgeProfile'; edgeProfileId: string }
+  | { type: 'setTearOut'; tearOut: boolean }
+  | { type: 'setEdge'; key: string; state: EdgeState }
+  | { type: 'toggleCorner'; key: string }
+  | { type: 'setBacksplash'; keys: string[]; value: BacksplashState }
+  | { type: 'addCutout'; cutout: Cutout }
+  | { type: 'updateCutout'; id: string; patch: Partial<Omit<Cutout, 'id'>> }
+  | { type: 'removeCutout'; id: string }
   | { type: 'replace'; design: Design };
 
 export const MAX_LEGS = 6;
@@ -68,6 +78,52 @@ export function designReducer(design: Design, action: DesignAction): Design {
 
     case 'rotate':
       return updatePiece(design, (piece) => ({ ...piece, rotation: normaliseAngle(piece.rotation + action.degrees) }));
+
+    case 'setMaterial':
+      return { ...design, materialId: action.materialId };
+    case 'setThickness':
+      return { ...design, thickness: action.thickness };
+    case 'setEdgeProfile':
+      return { ...design, edgeProfileId: action.edgeProfileId };
+    case 'setTearOut':
+      return { ...design, options: { ...design.options, tearOut: action.tearOut } };
+
+    case 'setEdge':
+      return updatePiece(design, (piece) => {
+        // A finished edge can't carry a backsplash.
+        const { [action.key]: _dropped, ...backsplash } = piece.backsplash;
+        return {
+          ...piece,
+          edges: { ...piece.edges, [action.key]: action.state },
+          backsplash: action.state === 'finished' ? backsplash : piece.backsplash,
+        };
+      });
+
+    case 'toggleCorner':
+      return updatePiece(design, (piece) => {
+        const { [action.key]: current, ...rest } = piece.corners;
+        return { ...piece, corners: current === 'radius' ? rest : { ...rest, [action.key]: 'radius' } };
+      });
+
+    case 'setBacksplash':
+      return updatePiece(design, (piece) => {
+        const backsplash = { ...piece.backsplash };
+        for (const key of action.keys) {
+          if (action.value === 'none') delete backsplash[key];
+          else backsplash[key] = action.value;
+        }
+        return { ...piece, backsplash };
+      });
+
+    case 'addCutout':
+      return updatePiece(design, (piece) => ({ ...piece, cutouts: [...piece.cutouts, action.cutout] }));
+    case 'updateCutout':
+      return updatePiece(design, (piece) => ({
+        ...piece,
+        cutouts: piece.cutouts.map((c) => (c.id === action.id ? { ...c, ...action.patch } : c)),
+      }));
+    case 'removeCutout':
+      return updatePiece(design, (piece) => ({ ...piece, cutouts: piece.cutouts.filter((c) => c.id !== action.id) }));
   }
 }
 

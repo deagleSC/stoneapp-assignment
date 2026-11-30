@@ -11,6 +11,8 @@ interface QuotePanelProps {
   material: Material;
   /** False while the drawing has problems; the price is shown but marked as provisional. */
   valid: boolean;
+  /** Called with a line's key while it is hovered, so the drawing can show what it charges for. */
+  onHoverLine?: (key: string | null) => void;
 }
 
 const UNIT: Record<QuoteLine['unit'], string> = { 'sq ft': 'sq ft', 'lin ft': 'lin ft', each: '', job: '' };
@@ -23,7 +25,7 @@ function qtyText(line: QuoteLine) {
 }
 
 /** The itemised quote, laid out like an invoice. Amounts that change flash briefly. */
-export function QuotePanel({ quote, material, valid }: QuotePanelProps) {
+export function QuotePanel({ quote, material, valid, onHoverLine }: QuotePanelProps) {
   const previous = useRef<Map<string, number>>(new Map());
   const changed = new Set(
     quote.lines.filter((l) => previous.current.has(l.key) && previous.current.get(l.key) !== l.amount).map((l) => l.key),
@@ -59,7 +61,7 @@ export function QuotePanel({ quote, material, valid }: QuotePanelProps) {
         {quote.lines.map((line) => {
           const flash = changed.has(line.key);
           return (
-            <li key={line.key} className="quote-line">
+            <li key={line.key} className="quote-line" onMouseEnter={() => onHoverLine?.(line.key)} onMouseLeave={() => onHoverLine?.(null)}>
               <div className="quote-line-text">
                 <span className="quote-line-label">{line.label}</span>
                 {(qtyText(line) || line.note) && (

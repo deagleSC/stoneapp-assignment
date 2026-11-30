@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeGeometry } from './geometry';
-import { makeDesign } from './presets';
+import { makeCutout, makeDesign } from './presets';
 import { designReducer, MAX_LEGS, shapeOf } from './reducer';
 
 describe('designReducer', () => {
@@ -73,5 +73,47 @@ describe('designReducer', () => {
     let design = makeDesign('u');
     design = designReducer(design, { type: 'addLeg' });
     expect(shapeOf(design.pieces[0])).toBe('custom');
+  });
+
+  it('setEdge to finished clears any backsplash on that edge', () => {
+    let design = makeDesign('rect');
+    design = designReducer(design, { type: 'setBacksplash', keys: ['leg0.back', 'end.end'], value: '4in' });
+    design = designReducer(design, { type: 'setEdge', key: 'end.end', state: 'finished' });
+    expect(design.pieces[0].edges['end.end']).toBe('finished');
+    expect(design.pieces[0].backsplash).toEqual({ 'leg0.back': '4in' });
+  });
+
+  it('setBacksplash none removes the entries', () => {
+    let design = makeDesign('rect');
+    design = designReducer(design, { type: 'setBacksplash', keys: ['leg0.back'], value: 'full' });
+    design = designReducer(design, { type: 'setBacksplash', keys: ['leg0.back'], value: 'none' });
+    expect(design.pieces[0].backsplash).toEqual({});
+  });
+
+  it('toggleCorner switches between radius and square', () => {
+    let design = makeDesign('rect');
+    design = designReducer(design, { type: 'toggleCorner', key: 'front1' });
+    expect(design.pieces[0].corners).toEqual({ front1: 'radius' });
+    design = designReducer(design, { type: 'toggleCorner', key: 'front1' });
+    expect(design.pieces[0].corners).toEqual({});
+  });
+
+  it('adds, updates and removes cutouts', () => {
+    let design = makeDesign('rect');
+    const cooktop = makeCutout('cooktop', 0, 20);
+    design = designReducer(design, { type: 'addCutout', cutout: cooktop });
+    design = designReducer(design, { type: 'updateCutout', id: cooktop.id, patch: { offset: 30 } });
+    expect(design.pieces[0].cutouts.find((c) => c.id === cooktop.id)?.offset).toBe(30);
+    design = designReducer(design, { type: 'removeCutout', id: cooktop.id });
+    expect(design.pieces[0].cutouts.map((c) => c.type)).toEqual(['undermount-sink']);
+  });
+
+  it('sets material, thickness, edge profile and tear-out', () => {
+    let design = makeDesign('rect');
+    design = designReducer(design, { type: 'setMaterial', materialId: 'marble' });
+    design = designReducer(design, { type: 'setThickness', thickness: '2cm' });
+    design = designReducer(design, { type: 'setEdgeProfile', edgeProfileId: 'ogee' });
+    design = designReducer(design, { type: 'setTearOut', tearOut: true });
+    expect([design.materialId, design.thickness, design.edgeProfileId, design.options.tearOut]).toEqual(['marble', '2cm', 'ogee', true]);
   });
 });
