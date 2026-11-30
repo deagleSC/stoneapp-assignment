@@ -1,8 +1,8 @@
 # Answers
 
-- **Name:**
-- **Email** (the one you applied with):
-- **Phone** (optional):
+- **Name:** Supratik Chakraborty
+- **Email** (the one you applied with): supratikofficial1@gmail.com
+- **Phone** (optional): +91 8584832114
 
 A few sentences each is plenty.
 
