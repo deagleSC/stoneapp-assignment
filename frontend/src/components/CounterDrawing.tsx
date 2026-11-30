@@ -174,7 +174,8 @@ export function CounterDrawing({
       aria-label={summary}
     >
       <defs>
-        <StonePattern id={`stone-${uid}`} material={material} size={48} strength={0.7} grain={0.45} />
+        {/* Veined stones get a bigger tile so the veins don't visibly repeat. */}
+        <StonePattern id={`stone-${uid}`} material={material} size={material.stone === 'granite' || (material.stone === 'quartz' && material.group === 1) ? 48 : 132} strength={0.7} grain={0.45 * (material.stone === 'granite' || material.group === 1 ? 1 : 48 / 132)} />
         <pattern id={`hatch-${uid}`} width={2.2} height={2.2} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width={2.2} height={2.2} fill="var(--surface-sunken)" />
           <line x1={0} y1={0} x2={0} y2={2.2} stroke="var(--wall)" strokeWidth={0.7} />

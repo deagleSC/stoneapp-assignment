@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import { materialFromLegacyName } from '../design/materials';
+import { ShapeThumb } from '../components/ShapeThumb';
+import { findMaterial } from '../design/materials';
+import { formatMoney } from '../lib/format';
 import { formatDate, formatRelative } from '../lib/format';
 import { Button, buttonClass } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
 import { Skeleton } from '../ui/Spinner';
-import { Swatch } from '../ui/Swatch';
-import { getJobs } from '../api';
+import { getJobs, lastUpdated, parseDesign } from '../api';
 
 export function JobsPage() {
   const navigate = useNavigate();
@@ -50,33 +51,38 @@ export function JobsPage() {
               <tr>
                 <th>Customer</th>
                 <th className="hide-mobile">Material</th>
-                <th className="hide-mobile">Created</th>
+                <th className="hide-mobile align-right">Area</th>
+                <th className="align-right">Quote</th>
+                <th className="hide-mobile">Updated</th>
                 <th aria-label="Open" />
               </tr>
             </thead>
             <tbody>
               {jobs
                 ? jobs.map((job) => {
-                    const material = materialFromLegacyName(job.material);
+                    const design = parseDesign(job);
+                    const material = findMaterial(design.materialId);
                     return (
                       <tr key={job.id} className="job-row" onClick={() => navigate(`/jobs/${job.id}`)}>
                         <td>
                           <div className="job-name">
-                            <Swatch material={material} size={28} />
+                            <ShapeThumb piece={design.pieces[0]} material={material} size={40} />
                             <div style={{ minWidth: 0, display: 'grid' }}>
                               <Link to={`/jobs/${job.id}`}>{job.customerName}</Link>
                               <span className="job-id num">
                                 #{job.id}
-                                <span className="show-mobile"> · {job.material || material.name}</span>
+                                <span className="show-mobile"> · {material.name}</span>
                               </span>
                             </div>
                           </div>
                         </td>
                         <td className="hide-mobile">
-                          <span className="material-cell">{job.material || material.name}</span>
+                          <span className="material-cell">{material.name}</span>
                         </td>
-                        <td className="hide-mobile muted" title={formatDate(job.createdDate)}>
-                          {formatRelative(job.createdDate)}
+                        <td className="hide-mobile align-right num muted">{job.areaSqFt > 0 ? `${job.areaSqFt.toFixed(1)} sq ft` : '—'}</td>
+                        <td className="align-right num quote-cell">{job.quoteTotal > 0 ? formatMoney(job.quoteTotal) : <span className="subtle">Not priced</span>}</td>
+                        <td className="hide-mobile muted" title={formatDate(lastUpdated(job))}>
+                          {formatRelative(lastUpdated(job))}
                         </td>
                         <td className="align-right" style={{ width: 40 }}>
                           <Icon name="chevronRight" className="chevron" />
@@ -88,11 +94,13 @@ export function JobsPage() {
                     <tr key={i} aria-hidden="true">
                       <td>
                         <div className="job-name">
-                          <Skeleton width={28} height={28} />
+                          <Skeleton width={40} height={40} />
                           <Skeleton width={160} height={14} />
                         </div>
                       </td>
                       <td className="hide-mobile"><Skeleton width={120} /></td>
+                      <td className="hide-mobile"><Skeleton width={60} /></td>
+                      <td><Skeleton width={60} /></td>
                       <td className="hide-mobile"><Skeleton width={80} /></td>
                       <td />
                     </tr>

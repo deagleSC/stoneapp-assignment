@@ -700,3 +700,22 @@ html { scroll-behavior: smooth; scroll-padding-top: 72px; }
 .dialog-footer .dialog-delete { margin-right: auto; color: var(--danger); }
 .quote-line { cursor: default; border-radius: 6px; transition: background var(--dur-fast); margin: -4px -8px; padding: 4px 8px; }
 .quote-line:hover { background: var(--surface-2); }
+
+/* Phase 6: saving, list and new job */
+.page-actions { display: flex; align-items: center; gap: var(--space-3); flex-shrink: 0; }
+.save-status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: var(--text-muted); white-space: nowrap; }
+.save-dirty { color: var(--warning); font-weight: 550; }
+.save-dirty .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.save-ok .icon { color: var(--success); }
+.save-error { color: var(--danger); font-weight: 550; white-space: normal; max-width: 320px; }
+.page-alert { margin: calc(-1 * var(--space-2)) 0 var(--space-4); }
+@media (max-width: 640px) {
+  .page-header { flex-wrap: wrap; align-items: flex-start; }
+  .page-actions { width: 100%; justify-content: space-between; }
+}
+.shape-thumb { display: block; flex-shrink: 0; }
+.quote-cell { font-weight: 600; }
+.shape-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+@media (max-width: 560px) { .shape-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.shape-choice { flex-direction: column; align-items: flex-start; gap: 4px; padding: var(--space-3); }
+.shape-choice .shape-thumb { margin-bottom: var(--space-1); }

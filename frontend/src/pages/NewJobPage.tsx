@@ -1,7 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ShapeThumb } from '../components/ShapeThumb';
 import { DEFAULT_MATERIAL_ID, findMaterial, MATERIALS } from '../design/materials';
+import { makeDesign, makePiece, PRESETS, type PresetId } from '../design/presets';
+import { quote } from '../design/pricing';
 import { Button, buttonClass } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Field, Input } from '../ui/Field';
@@ -14,6 +17,7 @@ export function NewJobPage() {
   const queryClient = useQueryClient();
   const [customerName, setCustomerName] = useState('');
   const [materialId, setMaterialId] = useState(DEFAULT_MATERIAL_ID);
+  const [preset, setPreset] = useState<PresetId>('l');
 
   const save = useMutation({
     mutationFn: createJob,
@@ -25,7 +29,16 @@ export function NewJobPage() {
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    save.mutate({ customerName: customerName.trim(), material: findMaterial(materialId).name });
+    // The job starts with the chosen shape already drawn and priced.
+    const design = makeDesign(preset, materialId);
+    const q = quote(design);
+    save.mutate({
+      customerName: customerName.trim(),
+      material: findMaterial(materialId).name,
+      designJson: JSON.stringify(design),
+      quoteTotal: q.total,
+      areaSqFt: q.netSqFt,
+    });
   };
 
   return (
@@ -35,7 +48,7 @@ export function NewJobPage() {
         <div className="page-header">
           <div>
             <h1>New job</h1>
-            <p>Who is it for, and what stone are we cutting? You can change both later.</p>
+            <p>Who is it for, and what are we cutting? You can change everything in the editor.</p>
           </div>
         </div>
         <Card>
@@ -59,6 +72,20 @@ export function NewJobPage() {
                 />
               )}
             </Field>
+
+            <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+              <legend className="field-label" style={{ marginBottom: 6 }}>Starting shape</legend>
+              <div className="shape-grid">
+                {PRESETS.map((p) => (
+                  <label key={p.id} className="choice shape-choice">
+                    <input type="radio" name="shape" value={p.id} checked={preset === p.id} onChange={() => setPreset(p.id)} />
+                    <ShapeThumb piece={makePiece(p.id)} material={findMaterial(materialId)} size={56} />
+                    <span className="choice-title">{p.label}</span>
+                    <span className="choice-caption">{p.caption}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
 
             <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
               <legend className="field-label" style={{ marginBottom: 6 }}>Material</legend>
@@ -86,7 +113,7 @@ export function NewJobPage() {
             <div className="form-actions">
               <Link to="/" className={buttonClass('ghost')}>Cancel</Link>
               <Button type="submit" variant="primary" iconAfter="arrowRight" loading={save.isPending} disabled={!customerName.trim()}>
-                Create job
+                Start drawing
               </Button>
             </div>
           </div>

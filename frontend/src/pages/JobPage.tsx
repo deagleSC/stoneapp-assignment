@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useReducer, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CounterDrawing, describeEdge, type DrawingItem, type Emphasis } from '../components/CounterDrawing';
 import { CutoutDialog, CutoutsEditor } from '../components/CutoutsEditor';
@@ -8,14 +8,14 @@ import { LegsEditor } from '../components/LegsEditor';
 import { QuoteBar, QuotePanel } from '../components/QuotePanel';
 import { CUTOUT_NAMES, checkCutouts, freeSpot } from '../design/checks';
 import { canRadiusCorner, computeGeometry, edgeState } from '../design/geometry';
-import { findMaterial, materialFromLegacyName } from '../design/materials';
-import { CUTOUT_SIZES, makeCutout, makeDesign, type PresetId } from '../design/presets';
+import { findMaterial } from '../design/materials';
+import { CUTOUT_SIZES, makeCutout, type PresetId } from '../design/presets';
 import type { CutoutType } from '../design/types';
 import { formatFeetInches } from '../design/units';
 import { quote as priceDesign } from '../design/pricing';
 import { estimateSeams } from '../design/seams';
 import { type DesignAction, designReducer, shapeOf } from '../design/reducer';
-import { formatDate } from '../lib/format';
+import { formatDate, formatMoney, formatRelative } from '../lib/format';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
@@ -24,7 +24,7 @@ import { Icon } from '../ui/Icon';
 import { Segmented } from '../ui/Segmented';
 import { Skeleton } from '../ui/Spinner';
 import { Swatch } from '../ui/Swatch';
-import { getJob, type Job } from '../api';
+import { getJob, type Job, lastUpdated, parseDesign, updateJob } from '../api';
 
 export function JobPage() {
   const id = Number(useParams().id);
@@ -53,7 +53,14 @@ export function JobPage() {
 type ShapeChoice = 'rect' | 'l' | 'u';
 
 function Editor({ job }: { job: Job }) {
-  const [design, dispatch] = useReducer(designReducer, job, (j) => makeDesign('l', materialFromLegacyName(j.material).id));
+  const queryClient = useQueryClient();
+  // Parse once: a job from before the editor gets a generated design with
+  // random ids, so parsing twice would never compare equal.
+  const [initial] = useState(() => parseDesign(job));
+  const [design, dispatch] = useReducer(designReducer, initial);
+  const [savedJob, setSavedJob] = useState(job);
+  const savedJson = useRef(JSON.stringify(initial));
+  const dirty = JSON.stringify(design) !== savedJson.current;
   const [edited, setEdited] = useState(false);
   const [hoverLeg, setHoverLeg] = useState<number | null>(null);
   const [pendingShape, setPendingShape] = useState<ShapeChoice | null>(null);
@@ -80,6 +87,44 @@ function Editor({ job }: { job: Job }) {
   const wallEdgeKeys = geometry.edges.filter((e) => edgeState(piece, e) === 'wall').map((e) => e.key);
   const emphasis = useMemo(() => emphasisFor(hoverLine, piece, geometry, seams.length > 0), [hoverLine, piece, geometry, seams]);
 
+  const save = useMutation({
+    mutationFn: () => {
+      const designJson = JSON.stringify(design);
+      return updateJob({ ...savedJob, material: material.name, designJson, quoteTotal: quote.total, areaSqFt: quote.netSqFt }).then((saved) => ({ saved, designJson }));
+    },
+    onSuccess: ({ saved, designJson }) => {
+      savedJson.current = designJson;
+      setSavedJob(saved);
+      queryClient.setQueryData(['jobs', saved.id], saved);
+      queryClient.invalidateQueries({ queryKey: ['jobs'], exact: true });
+    },
+  });
+  const saveNow = useCallback(() => {
+    if (!save.isPending) save.mutate();
+  }, [save]);
+
+  // Cmd/Ctrl+S saves; leaving with unsaved changes asks first.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        saveNow();
+      }
+    };
+    const onUnload = (event: BeforeUnloadEvent) => {
+      if (dirty) event.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('beforeunload', onUnload);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('beforeunload', onUnload);
+    };
+  }, [dirty, saveNow]);
+
+  // A saved quote is a snapshot. If today's prices give a different total, say so.
+  const priceChanged = !dirty && savedJob.quoteTotal > 0 && Math.abs(savedJob.quoteTotal - quote.total) > 0.005;
+
   const addCutout = (type: CutoutType) => {
     const spot = freeSpot(piece, CUTOUT_SIZES[type].width);
     const cutout = makeCutout(type, spot.legIndex, spot.offset);
@@ -102,10 +147,21 @@ function Editor({ job }: { job: Job }) {
             <Swatch material={material} size={18} />
             <span className="muted">{material.name}</span>
             <span className="subtle">·</span>
-            <span className="subtle">Created {formatDate(job.createdDate)}</span>
+            <span className="subtle" title={`Created ${formatDate(savedJob.createdDate)}`}>Updated {formatRelative(lastUpdated(savedJob))}</span>
           </div>
         </div>
+        <div className="page-actions">
+          <SaveStatus dirty={dirty} pending={save.isPending} error={save.error} saved={save.isSuccess} />
+          <Button variant="primary" icon="save" onClick={saveNow} loading={save.isPending} disabled={!dirty && !save.isError} title="Save (⌘S)">
+            Save
+          </Button>
+        </div>
       </div>
+      {priceChanged && (
+        <div className="alert alert-warning page-alert" role="status">
+          <Icon name="info" /> Prices have changed since this quote was saved at {formatMoney(savedJob.quoteTotal)}. Save to update it to {formatMoney(quote.total)}.
+        </div>
+      )}
 
       <div className="editor">
         <div className="editor-main">
@@ -220,6 +276,13 @@ function Editor({ job }: { job: Job }) {
       />
     </>
   );
+}
+
+function SaveStatus({ dirty, pending, error, saved }: { dirty: boolean; pending: boolean; error: Error | null; saved: boolean }) {
+  if (pending) return <span className="save-status">Saving…</span>;
+  if (error && dirty) return <span className="save-status save-error" role="alert"><Icon name="alert" size={14} /> Couldn't save: {error.message}</span>;
+  if (dirty) return <span className="save-status save-dirty"><span className="dot" /> Unsaved changes</span>;
+  return <span className="save-status save-ok">{saved && <Icon name="check" size={14} />} {saved ? 'Saved' : 'All changes saved'}</span>;
 }
 
 /** What the hovered quote line charges for, to highlight on the drawing. */

@@ -517,6 +517,20 @@ The starter + plan is pushed to a private repo `deagleSC/stoneapp-assignment` (t
 
 **Commit:** `feat(jobs): persist design and quote snapshot; richer job list and new-job presets` (tag `phase-6`)
 
+**Status: ✅ done.** 131 frontend tests, 8 backend tests and 55 browser checks pass. Notes from implementation:
+- **The migration `AddDesign` was generated in Docker.** Existing rows keep their data. `UpdatedDate` defaults to year 1 for old rows, and the UI falls back to `CreatedDate` (`lastUpdated`), because migrations aren't hand-edited.
+- **The API validates** that `DesignJson` is a JSON object (or empty), that it's at most 200 KB, and that totals aren't negative. It returns 400 ValidationProblem, verified over real HTTP as well as in unit tests.
+- **Seed jobs (`Data/SampleJobs.cs`):** a quartz G2 L with a 4″ splash, radius corner, half bullnose and 2 faucet holes ($3,595), and a marble vanity ($1,405).
+  - My first guessed seed totals were wrong. A frontend test (`seeds.test.ts`) now reads the C# file and checks the totals and areas against `quote()`, so samples can't drift. It's skipped inside the frontend container, where the backend isn't mounted.
+- **`parseDesign`** falls back to an L in the job's material for empty, invalid or future-version JSON, and fills in fields missing from older saves.
+- **Bug found by the browser checks:** pre-editor jobs opened as "Unsaved". The fallback design was generated twice with random ids, so the editor's copy never matched the saved one. It's now parsed once.
+- **Save:** a header status (Saved / Unsaved / Saving / error), Cmd/Ctrl+S, a `beforeunload` guard, and Save that stays enabled after an error so you can retry. A "prices have changed since this quote was saved" note appears when today's total differs from the saved snapshot.
+  - The error for a down API now says "The server isn't responding" instead of "Request failed (500)".
+  - In-app navigation isn't blocked: `BrowserRouter` has no `useBlocker`. Only reload and tab close are guarded.
+- **New job** has shape cards with stone-filled thumbnails, and creates the job already drawn and priced. **The jobs list** shows a thumbnail, area, quote total and relative "updated" time.
+- **Veined stones use a 132″ texture tile in the drawing**, so the veins don't visibly repeat.
+- **Browser checks** now create fresh jobs through the API so they don't depend on saved state. The dev DB was reset to the new seeds afterwards.
+
 ---
 
 ### Phase 7: Polish, delivery and ANSWERS.md (about 45 min)
