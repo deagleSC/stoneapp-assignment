@@ -102,18 +102,3 @@ export function QuotePanel({ quote, material, valid, onHoverLine }: QuotePanelPr
     </section>
   );
 }
-
-/** Compact total pinned to the bottom of small screens; jumps to the full quote. */
-export function QuoteBar({ quote, hidden }: { quote: Quote; hidden: boolean }) {
-  return (
-    <div className="quote-bar" data-hidden={hidden || undefined} aria-hidden={hidden || undefined}>
-      <div>
-        <span className="subtle">Total</span>
-        <strong className="num">{formatMoney(quote.total)}</strong>
-      </div>
-      <a href="#quote" className="btn btn-secondary btn-sm" tabIndex={hidden ? -1 : 0}>
-        View breakdown <Icon name="chevronDown" />
-      </a>
-    </div>
-  );
-}

@@ -32,6 +32,7 @@ export function DevUiPage() {
   const [dialogOpen, setDialogOpen] = useState(() => new URLSearchParams(location.search).has('dialog'));
 
   return (
+    <div className="scroll-area">
     <div className="container page gallery">
       <div className="page-header">
         <div>
@@ -215,6 +216,7 @@ export function DevUiPage() {
           </EmptyState>
         </Card>
       </div>
+    </div>
     </div>
   );
 }

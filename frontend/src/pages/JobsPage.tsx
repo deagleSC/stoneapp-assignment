@@ -16,6 +16,7 @@ export function JobsPage() {
   const { data: jobs, error, refetch, isFetching } = useQuery({ queryKey: ['jobs'], queryFn: getJobs });
 
   return (
+    <div className="scroll-area">
     <div className="container page">
       <div className="page-header">
         <div>
@@ -109,6 +110,7 @@ export function JobsPage() {
           </table>
         )}
       </Card>
+    </div>
     </div>
   );
 }

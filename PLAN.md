@@ -533,6 +533,19 @@ The starter + plan is pushed to a private repo `deagleSC/stoneapp-assignment` (t
 
 ---
 
+### Between Phases 6 and 7: workspace layout (requested)
+**Status: ✅ done.**
+- **The page never scrolls.** `html`, `body` and `#root` fill the viewport, and the header and page area are a grid. List and form pages scroll inside `.scroll-area`.
+- **Desktop (≥1100px) editor:** a compact job bar, then three independently scrolling columns: options (340–400px), the drawing (fills the rest, with toolbar, info bar and legend pinned), and the quote (300–340px).
+- **Tablet and phone:** the same panes as tabs (Drawing / Options / Quote · $total). This replaces the pinned mobile total bar.
+- **The centred 1200px container was removed.** Content uses the full width with a 24px gutter (16px on phones).
+- **The options column uses container queries,** so the legs editor and option grids reflow to the column's width, not the window's.
+- **Bug found while checking:** on tablet and phone the drawing collapsed to zero height. The workspace grid assumed a price-changed alert row that is usually absent. It's now a flex column.
+- **Verified:**
+  - no page scroll in either direction at 1440×900, 1180×760, 820×1000 and 390×800 on the list, New job and editor (12 checks);
+  - the Options and Quote tabs scroll on their own on a phone;
+  - all 54 earlier browser checks still pass.
+
 ### Phase 7: Polish, delivery and ANSWERS.md (about 45 min)
 **Scope**
 - **Design review pass:** screenshot every screen at both widths and fix the top 5–10 visual issues. Remove `/dev/ui`.

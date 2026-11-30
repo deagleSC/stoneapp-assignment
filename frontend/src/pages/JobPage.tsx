@@ -5,7 +5,7 @@ import { CounterDrawing, describeEdge, type DrawingItem, type Emphasis } from '.
 import { CutoutDialog, CutoutsEditor } from '../components/CutoutsEditor';
 import { EdgePicker, ExtrasPanel, MaterialPicker } from '../components/OptionsPanel';
 import { LegsEditor } from '../components/LegsEditor';
-import { QuoteBar, QuotePanel } from '../components/QuotePanel';
+import { QuotePanel } from '../components/QuotePanel';
 import { CUTOUT_NAMES, checkCutouts, freeSpot } from '../design/checks';
 import { canRadiusCorner, computeGeometry, edgeState } from '../design/geometry';
 import { findMaterial } from '../design/materials';
@@ -31,22 +31,26 @@ export function JobPage() {
   const { data: job, error } = useQuery({ queryKey: ['jobs', id], queryFn: () => getJob(id) });
 
   return (
-    <div className="container page">
-      <Link to="/" className="back-link"><Icon name="arrowLeft" /> All jobs</Link>
-      {error ? (
-        <Card>
-          <EmptyState tone="danger" icon="alert" title="Couldn't open this job">{error.message}</EmptyState>
-        </Card>
-      ) : job ? (
-        <Editor key={job.id} job={job} />
-      ) : (
-        <div className="stack">
-          <Skeleton width={260} height={30} />
-          <Skeleton width={200} />
-          <Skeleton height={420} />
+    job && !error ? (
+      <Editor key={job.id} job={job} />
+    ) : (
+      <div className="scroll-area">
+        <div className="container page">
+          <Link to="/" className="back-link"><Icon name="arrowLeft" /> All jobs</Link>
+          {error ? (
+            <Card>
+              <EmptyState tone="danger" icon="alert" title="Couldn't open this job">{error.message}</EmptyState>
+            </Card>
+          ) : (
+            <div className="stack">
+              <Skeleton width={260} height={30} />
+              <Skeleton width={200} />
+              <Skeleton height={420} />
+            </div>
+          )}
         </div>
-      )}
-    </div>
+      </div>
+    )
   );
 }
 
@@ -81,7 +85,7 @@ function Editor({ job }: { job: Job }) {
   const seams = useMemo(() => estimateSeams(piece, geometry, material), [piece, geometry, material]);
   const quote = useMemo(() => priceDesign(design), [design]);
   const valid = geometry.issues.length === 0;
-  const quoteVisible = useInView('quote');
+  const [tab, setTab] = useState<'drawing' | 'options' | 'quote'>('drawing');
   const problems = useMemo(() => checkCutouts(piece), [piece]);
   const problemIds = useMemo(() => new Set(problems.map((p) => p.cutoutId)), [problems]);
   const wallEdgeKeys = geometry.edges.filter((e) => edgeState(piece, e) === 'wall').map((e) => e.key);
@@ -139,15 +143,16 @@ function Editor({ job }: { job: Job }) {
   };
 
   return (
-    <>
-      <div className="page-header">
-        <div style={{ minWidth: 0 }}>
+    <div className="workspace" data-tab={tab}>
+      <div className="job-bar">
+        <Link to="/" className="icon-btn" aria-label="All jobs" title="All jobs"><Icon name="arrowLeft" /></Link>
+        <div className="job-bar-title">
           <h1 className="truncate">{job.customerName}</h1>
-          <div className="row" style={{ marginTop: 'var(--space-2)' }}>
-            <Swatch material={material} size={18} />
-            <span className="muted">{material.name}</span>
-            <span className="subtle">·</span>
-            <span className="subtle" title={`Created ${formatDate(savedJob.createdDate)}`}>Updated {formatRelative(lastUpdated(savedJob))}</span>
+          <div className="job-bar-meta">
+            <Swatch material={material} size={14} />
+            <span className="truncate">{material.name}</span>
+            <span className="subtle hide-mobile">·</span>
+            <span className="subtle hide-mobile" title={`Created ${formatDate(savedJob.createdDate)}`}>Updated {formatRelative(lastUpdated(savedJob))}</span>
           </div>
         </div>
         <div className="page-actions">
@@ -158,86 +163,104 @@ function Editor({ job }: { job: Job }) {
         </div>
       </div>
       {priceChanged && (
-        <div className="alert alert-warning page-alert" role="status">
+        <div className="alert alert-warning workspace-alert" role="status">
           <Icon name="info" /> Prices have changed since this quote was saved at {formatMoney(savedJob.quoteTotal)}. Save to update it to {formatMoney(quote.total)}.
         </div>
       )}
 
-      <div className="editor">
-        <div className="editor-main">
-          <section className="card drawing-card" aria-label="Drawing">
-            <div className="drawing-toolbar">
-              <Segmented
-                label="Shape"
-                value={shape === 'custom' ? ('custom' as ShapeChoice) : shape}
-                onChange={chooseShape}
-                options={[
-                  { value: 'rect', label: <><ShapeIcon shape="rect" /> Straight</> },
-                  { value: 'l', label: <><ShapeIcon shape="l" /> L-shape</> },
-                  { value: 'u', label: <><ShapeIcon shape="u" /> U-shape</> },
-                ]}
-              />
-              <span className="toolbar-spacer" />
-              <Button size="sm" variant="ghost" icon="rotate" onClick={() => act({ type: 'rotate', degrees: 90 })}>
-                Rotate
-              </Button>
-            </div>
-            <div className="drawing-canvas">
-              <CounterDrawing
-                piece={piece}
-                geometry={geometry}
-                material={material}
-                highlightLeg={hoverLeg}
-                seams={seams}
-                emphasis={emphasis}
-                activeItem={activeItem}
-                problemCutouts={problemIds}
-                onItemHover={setActiveItem}
-                onToggleEdge={(edge) => act({ type: 'setEdge', key: edge.key, state: edgeState(piece, edge) === 'finished' ? 'wall' : 'finished' })}
-                onToggleCorner={(corner) => act({ type: 'toggleCorner', key: corner.key })}
-                onEditCutout={setEditingCutout}
-              />
-            </div>
-            <div className="drawing-info" aria-live="polite">
-              <InfoText item={activeItem} piece={piece} geometry={geometry} />
-            </div>
-            <div className="drawing-footer">
-              <span className="legend-item"><span className="legend-line legend-finished" /> Finished edge</span>
-              <span className="legend-item"><span className="legend-wall" /> Wall</span>
-              <span className="legend-item"><span className="legend-line legend-centre" /> Sink centreline</span>
-              {seams.length > 0 && <span className="legend-item"><span className="legend-line legend-seam" /> Seam (estimated)</span>}
-              <span className="legend-item subtle">Grid: 1 ft</span>
-            </div>
-          </section>
+      <div className="workspace-tabs" role="tablist" aria-label="Editor panels">
+        {([
+          ['drawing', 'Drawing'],
+          ['options', 'Options'],
+          ['quote', `Quote · ${formatMoney(quote.total)}`],
+        ] as const).map(([id, label]) => (
+          <button key={id} type="button" role="tab" id={`tab-${id}`} aria-controls={`pane-${id}`} aria-selected={tab === id} className="workspace-tab" onClick={() => setTab(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
 
-          <Card title="Shape" description="Measure each run along the wall, the way you'd run a tape. Corners are counted once.">
+      <div className="workspace-columns">
+        <div className="pane pane-options" id="pane-options" role="tabpanel" aria-labelledby="tab-options">
+          <section className="panel-section">
+            <h2>Shape</h2>
+            <p className="panel-hint">Measure each run along the wall, the way you'd run a tape. Corners are counted once.</p>
             <LegsEditor legs={piece.legs} issues={geometry.issues} dispatch={act} onHoverLeg={setHoverLeg} />
-          </Card>
-          <Card title="Material" description="Priced per sq ft installed: template, fabrication, delivery and install.">
+          </section>
+          <section className="panel-section">
+            <h2>Material</h2>
+            <p className="panel-hint">Priced per sq ft installed: template, fabrication, delivery and install.</p>
             <MaterialPicker design={design} dispatch={act} />
-          </Card>
-          <Card title="Edge profile" description="Applies to every finished edge. Click edges on the drawing to choose which are finished.">
+          </section>
+          <section className="panel-section">
+            <h2>Edge profile</h2>
+            <p className="panel-hint">Applies to every finished edge. Click edges on the drawing to choose which are finished.</p>
             <EdgePicker design={design} dispatch={act} />
-          </Card>
-          <div className="editor-pair">
-            <Card title="Sinks & cutouts" description="Click one on the drawing to edit it.">
-              <CutoutsEditor
-                cutouts={piece.cutouts} legs={piece.legs} problems={problems} dispatch={act}
-                onAdd={addCutout} onEdit={setEditingCutout}
-                onHover={(id) => setActiveItem(id ? { kind: 'cutout', id } : null)}
-              />
-            </Card>
-            <Card title="Extras">
-              <ExtrasPanel design={design} dispatch={act} wallEdgeKeys={wallEdgeKeys} />
-            </Card>
-          </div>
+          </section>
+          <section className="panel-section">
+            <h2>Sinks &amp; cutouts</h2>
+            <p className="panel-hint">Click one on the drawing to edit it.</p>
+            <CutoutsEditor
+              cutouts={piece.cutouts} legs={piece.legs} problems={problems} dispatch={act}
+              onAdd={addCutout} onEdit={setEditingCutout}
+              onHover={(id) => setActiveItem(id ? { kind: 'cutout', id } : null)}
+            />
+          </section>
+          <section className="panel-section">
+            <h2>Extras</h2>
+            <ExtrasPanel design={design} dispatch={act} wallEdgeKeys={wallEdgeKeys} />
+          </section>
         </div>
 
-        <aside className="editor-side">
+        <section className="pane pane-drawing drawing-card" id="pane-drawing" role="tabpanel" aria-labelledby="tab-drawing">
+          <div className="drawing-toolbar">
+            <Segmented
+              label="Shape"
+              value={shape === 'custom' ? ('custom' as ShapeChoice) : shape}
+              onChange={chooseShape}
+              options={[
+                { value: 'rect', label: <><ShapeIcon shape="rect" /> Straight</> },
+                { value: 'l', label: <><ShapeIcon shape="l" /> L-shape</> },
+                { value: 'u', label: <><ShapeIcon shape="u" /> U-shape</> },
+              ]}
+            />
+            <span className="toolbar-spacer" />
+            <Button size="sm" variant="ghost" icon="rotate" onClick={() => act({ type: 'rotate', degrees: 90 })}>
+              Rotate
+            </Button>
+          </div>
+          <div className="drawing-canvas">
+            <CounterDrawing
+              piece={piece}
+              geometry={geometry}
+              material={material}
+              highlightLeg={hoverLeg}
+              seams={seams}
+              emphasis={emphasis}
+              activeItem={activeItem}
+              problemCutouts={problemIds}
+              onItemHover={setActiveItem}
+              onToggleEdge={(edge) => act({ type: 'setEdge', key: edge.key, state: edgeState(piece, edge) === 'finished' ? 'wall' : 'finished' })}
+              onToggleCorner={(corner) => act({ type: 'toggleCorner', key: corner.key })}
+              onEditCutout={setEditingCutout}
+            />
+          </div>
+          <div className="drawing-info" aria-live="polite">
+            <InfoText item={activeItem} piece={piece} geometry={geometry} />
+          </div>
+          <div className="drawing-footer">
+            <span className="legend-item"><span className="legend-line legend-finished" /> Finished edge</span>
+            <span className="legend-item"><span className="legend-wall" /> Wall</span>
+            <span className="legend-item"><span className="legend-line legend-centre" /> Sink centreline</span>
+            {seams.length > 0 && <span className="legend-item"><span className="legend-line legend-seam" /> Seam (estimated)</span>}
+            <span className="legend-item subtle">Grid: 1 ft</span>
+          </div>
+        </section>
+
+        <div className="pane pane-quote" id="pane-quote" role="tabpanel" aria-labelledby="tab-quote">
           <QuotePanel quote={quote} material={material} valid={valid} onHoverLine={setHoverLine} />
-        </aside>
+        </div>
       </div>
-      <QuoteBar quote={quote} hidden={quoteVisible} />
 
       <CutoutDialog
         key={editingCutout ?? 'none'}
@@ -274,7 +297,7 @@ function Editor({ job }: { job: Job }) {
           </>
         }
       />
-    </>
+    </div>
   );
 }
 
@@ -324,19 +347,6 @@ function InfoText({ item, piece, geometry }: { item: DrawingItem | null; piece: 
     if (c) return <><strong>{CUTOUT_NAMES[c.type]}</strong> · leg {c.legIndex + 1}, centre at {formatFeetInches(c.offset)}<span className="subtle"> · Click to edit</span></>;
   }
   return <span className="subtle"><Icon name="info" size={13} /> Click an edge to switch it between finished and wall · click a dot to round a corner · click a sink to edit it</span>;
-}
-
-/** True while the element with this id is on screen (used to hide the mobile total bar). */
-function useInView(id: string) {
-  const [inView, setInView] = useState(false);
-  useEffect(() => {
-    const element = document.getElementById(id);
-    if (!element) return;
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { threshold: 0.15 });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [id]);
-  return inView;
 }
 
 /** Tiny plan-view glyphs for the shape switcher. */

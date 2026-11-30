@@ -42,6 +42,7 @@ export function NewJobPage() {
   };
 
   return (
+    <div className="scroll-area">
     <div className="container page">
       <form className="form-card" onSubmit={handleSubmit}>
         <Link to="/" className="back-link"><Icon name="arrowLeft" /> All jobs</Link>
@@ -119,6 +120,7 @@ export function NewJobPage() {
           </div>
         </Card>
       </form>
+    </div>
     </div>
   );
 }
