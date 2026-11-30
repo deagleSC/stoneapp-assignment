@@ -2,7 +2,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom';
-import { DevUiPage } from './pages/DevUiPage';
 import { JobPage } from './pages/JobPage';
 import { JobsPage } from './pages/JobsPage';
 import { NewJobPage } from './pages/NewJobPage';
@@ -34,7 +33,6 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/" element={<JobsPage />} />
             <Route path="/jobs/new" element={<NewJobPage />} />
             <Route path="/jobs/:id" element={<JobPage />} />
-            <Route path="/dev/ui" element={<DevUiPage />} />
           </Routes>
         </main>
       </BrowserRouter>

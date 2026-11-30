@@ -20,7 +20,7 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
 import { EmptyState } from '../ui/EmptyState';
-import { Icon } from '../ui/Icon';
+import { Icon, LogoMark } from '../ui/Icon';
 import { Segmented } from '../ui/Segmented';
 import { Skeleton } from '../ui/Spinner';
 import { Swatch } from '../ui/Swatch';
@@ -156,6 +156,9 @@ function Editor({ job }: { job: Job }) {
           </div>
         </div>
         <div className="page-actions">
+          <Button variant="ghost" icon="print" onClick={() => window.print()} title="Print a customer quote" className="hide-mobile">
+            Print
+          </Button>
           <SaveStatus dirty={dirty} pending={save.isPending} error={save.error} saved={save.isSuccess} />
           <Button variant="primary" icon="save" onClick={saveNow} loading={save.isPending} disabled={!dirty && !save.isError} title="Save (⌘S)">
             Save
@@ -167,6 +170,18 @@ function Editor({ job }: { job: Job }) {
           <Icon name="info" /> Prices have changed since this quote was saved at {formatMoney(savedJob.quoteTotal)}. Save to update it to {formatMoney(quote.total)}.
         </div>
       )}
+
+      {/* Only shown when printing: a customer-facing heading. */}
+      <header className="print-only print-header">
+        <div className="print-brand"><LogoMark size={22} /> Counter Quote</div>
+        <h1>Countertop estimate</h1>
+        <dl>
+          <div><dt>Customer</dt><dd>{job.customerName}</dd></div>
+          <div><dt>Material</dt><dd>{material.name}, {design.thickness}</dd></div>
+          <div><dt>Date</dt><dd>{formatDate(new Date().toISOString())}</dd></div>
+          <div><dt>Job</dt><dd>#{job.id}</dd></div>
+        </dl>
+      </header>
 
       <div className="workspace-tabs" role="tablist" aria-label="Editor panels">
         {([
@@ -259,6 +274,10 @@ function Editor({ job }: { job: Job }) {
 
         <div className="pane pane-quote" id="pane-quote" role="tabpanel" aria-labelledby="tab-quote">
           <QuotePanel quote={quote} material={material} valid={valid} onHoverLine={setHoverLine} />
+          <p className="print-only print-footnote">
+            This is an estimate based on the measurements above. Final dimensions, seam positions and price are confirmed when we
+            template on site. Prices include template, fabrication, delivery and installation unless listed otherwise.
+          </p>
         </div>
       </div>
 
