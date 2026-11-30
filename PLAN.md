@@ -6,7 +6,12 @@ The work is split into **phases**. Each phase is small enough to build, test and
 2. Run that phase's **test gate** (automated plus manual checks listed below).
 3. Commit with the listed message, tag `phase-N`, and push to `github.com/deagleSC/stoneapp-assignment`.
 
-Time budget is about 5 hours total. Phases 0–6 are the deliverable; Phase 7 is polish and hand-in; Phase 8 is stretch only.
+Time budget is about 4.5 hours. Phases 1–5 are the deliverable; Phase 6 is polish and hand-in; Phase 7 is stretch only.
+
+**Guiding rule: keep the change footprint small.**
+- Stay on the starter's stack: React 18, plain CSS, the existing page structure.
+- Add **no new runtime dependencies**.
+- The only new package is **Vitest** (dev-only) for testing the geometry and pricing logic.
 
 ---
 
@@ -25,21 +30,23 @@ This is an **estimate drawing** (fast, about ½" precision, used to win the job)
 ### Current codebase (baseline)
 | Area | What exists | Changed in |
 |---|---|---|
-| `Models/Job.cs` | `Id`, `CustomerName`, `Material`, `CreatedDate` | Phase 6 |
-| `Controllers/JobsController.cs` | GET all / GET one / POST / PUT; `SetValues` on scalars | Phase 6 |
-| `Program.cs` | Migrates, seeds 2 sample jobs | Phase 6 |
-| `Tests/JobsControllerTests.cs` | 2 xUnit tests; fails if a migration is missing | Phase 6 |
-| `frontend/src/api.ts` | `Job` type + fetch helpers | Phases 2, 6 |
-| `pages/JobPage.tsx` | Placeholder | Phases 3–5 (becomes the editor) |
-| `pages/NewJobPage.tsx`, `JobsPage.tsx` | Simple form and table | Phases 1, 6 |
-| `index.css` | Small hand-written stylesheet | Phase 1 (replaced by Tailwind) |
+| `Models/Job.cs` | `Id`, `CustomerName`, `Material`, `CreatedDate` | Phase 5 |
+| `Controllers/JobsController.cs` | GET all / GET one / POST / PUT; `SetValues` on scalars | Phase 5 |
+| `Program.cs` | Migrates, seeds 2 sample jobs | Phase 5 |
+| `Tests/JobsControllerTests.cs` | 2 xUnit tests; fails if a migration is missing | Phase 5 |
+| `frontend/src/api.ts` | `Job` type + fetch helpers | Phase 5 |
+| `pages/JobPage.tsx` | Placeholder | Phases 2–4 (becomes the editor) |
+| `pages/NewJobPage.tsx`, `JobsPage.tsx` | Simple form and table | Phase 5 |
+| `index.css` | Small hand-written stylesheet with a clear look | **Extended**, not replaced (Phases 2–6) |
 
-Stack: React 18, TypeScript, Vite 6, TanStack Query, React Router 7; .NET 8, EF Core 9, SQLite.
+Stack, unchanged: React 18, TypeScript, Vite 6, TanStack Query, React Router 7; .NET 8, EF Core 9, SQLite.
 
 ### Local environment notes
-- Node v26 is installed, which is fine for the frontend.
-- **.NET SDK is not installed, and the Docker daemon isn't running.** Before Phase 6, either install the .NET 8 SDK (`brew install --cask dotnet-sdk`) or start Docker Desktop. Phases 0–5 are frontend-only and don't need either.
-- **Docker:** only `frontend/src` is volume-mounted. Any change to `package.json`, `vite.config.ts`, `tsconfig.json` or `components.json` needs `docker compose up --build`.
+- Node v26 locally, which is fine. Docker Desktop is running, so the backend is built and tested through Docker (`docker compose run --rm api dotnet test ..`). The .NET SDK isn't installed locally.
+- **Docker:** only `frontend/src` is volume-mounted. Changing `package.json` or `vite.config.ts` (Phase 1, for Vitest) needs `docker compose up --build`.
+
+### History
+Phase 1 originally adopted shadcn/ui + Tailwind v4 + React 19. **That was reverted** (commit `db0f5d0`) because the change footprint was too large for the value: new styling system, framework upgrade, about 20 generated files and a doubled bundle size. The UI approach is now described in §3.
 
 ---
 
@@ -54,37 +61,33 @@ Stack: React 18, TypeScript, Vite 6, TanStack Query, React Router 7; .NET 8, EF 
 - **Minimum job charge** covers fixed template, install and setup costs.
 - **Sales flow:** lead → quick estimate (this tool) → material pick in slab yard → deposit → on-site template → slab layout → fabricate → install. Moraware CounterGo is the closest existing product, a draw-and-quote tool for shops.
 
-Phase 4 includes 30 minutes to check 2–3 real fabricator price sheets before the default rates are fixed.
+Phase 3 includes 30 minutes to check 2–3 real fabricator price sheets before the default rates are fixed.
 
 ---
 
-## 3. UI component library decision
+## 3. UI approach: no component library
 
-### Requirements
-Most of the value is in the **custom SVG drawing**, and no library helps there. Around it we need form and chrome components: buttons, inputs, select, segmented/toggle group (shape picker, thickness), tooltip (edge/corner hover info), popover (edit a cutout), card, table, badge, separator, toast (saved/failed), dialog (confirm delete). Requirements for the library:
-- It looks polished with little effort, because UI/UX is evaluated.
-- Accessible primitives.
-- Small bundle, no runtime CSS-in-JS.
-- Easy to customise.
-- Runs from a fresh unzip, inside and outside Docker.
+**Decision:** plain CSS and native HTML elements, extending the starter's `index.css`.
 
-### Options considered
-| Option | Pros | Cons | Verdict |
-|---|---|---|---|
-| **shadcn/ui** (Tailwind v4 + Radix, components copied into the repo) | Polished, modern default look. Code is **owned**, so components can be tweaked, for example the dimension input. Accessible Radix primitives. Only the components used are added. Widely recognised by reviewers. | Needs Tailwind v4 and an `@/` path alias. **Current components target React 19.** `forwardRef` was removed ([shadcn React 19 notes](https://ui.shadcn.com/docs/react-19), [Tailwind v4 changelog](https://ui.shadcn.com/docs/changelog/2025-02-tailwind-v4)). On React 18, `asChild` triggers (Tooltip, Popover) wouldn't receive refs. | ✅ **Chosen**, with an upgrade to React 19 |
-| Mantine | Very complete, including NumberInput and SegmentedControl. Good forms. No Tailwind needed. | Larger, with its own theming system. Its NumberInput doesn't help with feet-and-inches entry, which we must build anyway. | Good runner-up |
-| MUI | Mature, huge component set | Heavy, Emotion runtime CSS-in-JS. The Material look feels consumer, not trade tool. | ✗ |
-| React Aria Components | Best-in-class accessibility | Unstyled, so all the styling time is ours | ✗ for this timebox |
-| Radix Themes | Pre-styled, no Tailwind | Less flexible, smaller ecosystem than shadcn | ✗ |
-| Keep plain CSS | Zero setup | Slower to build tooltips, popovers and toasts well | ✗ |
+**Why:**
+- The valuable UI is the **custom SVG drawing**, and no library helps there.
+- The controls we need are few and simple, and native elements already cover them accessibly.
+- The starter's styling is already clean. Extending it keeps the diff readable for reviewers.
+- Tried and reverted: shadcn/ui needed Tailwind, React 19, path aliases, about 20 generated files, and doubled the bundle (227 kB → about 500 kB).
 
-### Decision
-**shadcn/ui on Tailwind v4, with React upgraded 18 → 19** in Phase 1.
-- The React 19 upgrade is low-risk here. The app is three small pages, and TanStack Query 5 and React Router 7 both support React 19.
-- Use the official Vite install guide ([ui.shadcn.com/docs/installation/vite](https://ui.shadcn.com/docs/installation/vite)): the `@tailwindcss/vite` plugin and an `@` alias to `src` in both `vite.config.ts` and `tsconfig.json`.
-- Components to add, only these: `button input label select toggle-group card table badge separator tooltip popover dialog sonner`.
-- Theme: neutral base with one accent colour. The drawing uses the same CSS variables so it matches light and dark.
-- The SVG drawing stays hand-written. Shadcn's Tooltip and Popover are attached to SVG edges and cutouts for hover details and editing.
+**How each need is met:**
+| Need | Approach |
+|---|---|
+| Buttons, inputs, selects | Existing `.button`, `.form` styles; native `<select>` |
+| Shape picker, L/R turn, 2cm/3cm | **Segmented control** = a radio group styled as joined buttons (`.segmented`). Keyboard and screen reader support come for free. |
+| Edit a cutout, confirm shape change | Native **`<dialog>`** (`showModal()`) with a small `useDialog` hook |
+| Edge and corner hover info | SVG `<title>` (native tooltip) plus a **"selected item" info bar** under the drawing, which is easier to read than floating tooltips |
+| Save feedback | Inline **status in the job header** ("Saved ✓" / "Unsaved changes •" / error). No toast library. |
+| Layout | CSS grid: drawing and controls on the left, sticky quote panel on the right; stacks on narrow screens |
+
+**CSS conventions:**
+- Add CSS custom properties at the top of `index.css` (`--accent`, `--border`, `--muted`, `--wall`, `--finished`, `--danger`) using the starter's existing colours. The drawing uses the same variables.
+- Add the new styles as small, named blocks (`.editor`, `.quote`, `.segmented`, `.drawing`), with no utility-class sprawl.
 
 ---
 
@@ -102,7 +105,7 @@ type Leg = {
 };
 ```
 
-**Geometry** (`design/geometry.ts`, pure functions):
+**Geometry** (`src/design/geometry.ts`, pure functions):
 1. Walk the legs to build the **wall polyline**.
 2. Offset each segment inward by its depth. Intersect adjacent offset lines to get the **front polyline**. This handles mixed depths and non-90° angles. Use a parallel-guard when |turn| < 5°.
 3. **Outline** = back points + reversed front points. **Area** = shoelace ÷ 144. The corner is counted once by construction.
@@ -138,8 +141,8 @@ type Cutout = {
 ```
 **Defaults give a correct quote with no clicks:** back edges on the wall, front edges finished, ends on the wall, and an undermount sink centred on the longest leg.
 
-### 4.3 Pricing (`design/pricing.ts`, pure function)
-| Line | Measure | Default (verified in Phase 4) |
+### 4.3 Pricing (`src/design/pricing.ts`, pure function)
+| Line | Measure | Default (verified in Phase 3) |
 |---|---|---|
 | Material | billable sq ft (area + full-height splash, **rounded up**) × group rate | Granite G1 $40 · G2 $55 · Quartz G1 $50 · G2 $70 · Marble $85 · Quartzite $95 |
 | Fabrication & install | billable sq ft × rate | $30 |
@@ -163,82 +166,75 @@ The design is saved as a **single `DesignJson` column** plus queryable scalar co
 - Child tables would need hand-written sync in `PUT`, because `SetValues` skips lists (see DEVELOPMENT.md).
 - `version` allows future upgrades of the JSON.
 
+### 4.5 Frontend file plan
+```
+frontend/src/
+  design/        types.ts · units.ts · presets.ts · geometry.ts · pricing.ts · reducer.ts  (+ *.test.ts)
+  components/    CounterDrawing.tsx · LegsEditor.tsx · DimensionInput.tsx · Segmented.tsx
+                 OptionsPanel.tsx · CutoutsEditor.tsx · CutoutDialog.tsx · QuotePanel.tsx · ShapeThumb.tsx
+  pages/         JobPage.tsx (editor) · NewJobPage.tsx · JobsPage.tsx
+```
+Design state lives in a single `useReducer`. Geometry and quote are derived with `useMemo`. Nothing derived is stored, so the drawing and price can't get out of sync.
+
 ---
 
 ## 5. Phases
 
-### Phase 0: Repository and baseline ✅ (done with this plan)
-**Scope**
-- `git init` at the `counter-quote/` root, which is the folder that gets zipped. It already has `.gitignore` and `.gitattributes`.
-- Add `.DS_Store` to `.gitignore`.
-- Create a **private** GitHub repo `stoneapp-assignment` and push the untouched starter + `PLAN.md`.
-
-**Test gate:** `git status` is clean, and the repo on GitHub shows the starter without `node_modules`, `bin`, `obj` or `data/app.db`.
-**Commit:** `chore: import starter project and implementation plan` (tag `phase-0`)
+### Phase 0: Repository and baseline ✅
+The starter + plan is pushed to a private repo `deagleSC/stoneapp-assignment` (tag `phase-0`). `.DS_Store` was added to `.gitignore`.
 
 ---
 
-### Phase 1: UI foundation (shadcn/ui + React 19 + Vitest) (about 40 min)
-**Scope**
-- Upgrade `react`, `react-dom`, `@types/react` and `@types/react-dom` to 19. Check that TanStack Query and React Router still work.
-- Install Tailwind v4 (`tailwindcss`, `@tailwindcss/vite`). Add the `@` → `src` alias in `vite.config.ts` and `tsconfig.json`. Run `npx shadcn@latest init`.
-- Add the shadcn components listed in §3.
-- Replace `index.css` with Tailwind + theme tokens. Restyle the app header, `JobsPage` (shadcn Table) and `NewJobPage` (Card, Input, Select, Button) **with no change to behaviour**.
-- Add `sonner` toaster at the root. Show the existing API errors as toasts or inline alerts.
-- Add **Vitest** (dev dependency) with an `npm test` script, and one smoke test.
-
-**Test gate**
-- [ ] `npm run build` passes (tsc + vite).
-- [ ] `npm test` passes.
-- [ ] Manual: list jobs, create a job, open a job. Everything still works with the API running. Skip this if the API isn't available yet and note it.
-- [ ] No React 19 warnings in the console.
-
-**Commit:** `feat(ui): adopt shadcn/ui with Tailwind v4, upgrade to React 19, add Vitest` (tag `phase-1`)
-
----
-
-### Phase 2: Domain core: types, units, presets, geometry (about 50 min)
-**Scope (no UI)**
+### Phase 1: Domain core: types, units, presets, geometry (about 50 min)
+**Scope (no UI changes)**
+- Add **Vitest 4.x** as a dev dependency, with an `npm test` script. Version 4, not 5, because 5 needs Node ≥ 22.12 and the README supports Node 20.19+. Add a `test.include` for `src/**/*.test.ts` in `vite.config.ts`.
 - `src/design/types.ts`: the types from §4.
 - `src/design/units.ts`: parse `10'6"`, `10' 6 1/2"`, `126`, `126.5`, `10.5'`; format as `10′ 6½″`. Round to 1/16".
 - `src/design/presets.ts`: `rect()`, `lShape()`, `uShape()`, `vanity()` with sensible defaults (§4.2).
 - `src/design/geometry.ts`: outline, edges, corners, area, validation (§4.1).
 
-**Test gate (Vitest)**
+**Test gate**
 - [ ] Units: the parse/format round-trip; invalid input returns `null`.
 - [ ] Rect 96×25.5 gives 17.0 sq ft.
 - [ ] L of 120 + 84 at 25.5 gives `(120·25.5 + (84−25.5)·25.5)/144 = 31.6` sq ft, so the corner isn't double-counted.
-- [ ] U area is correct. Mixed depths per leg work. A 135° turn gives a valid, non-self-intersecting outline.
+- [ ] U area is correct. Mixed depths work. A 135° turn gives a valid, non-self-intersecting outline.
 - [ ] Edge keys stay stable when lengths change. Front-edge lengths are correct on L's inside corner.
 - [ ] Validation flags depth ≤ 0, a too-short leg, a turn outside the range and self-intersection.
+- [ ] `npm run build` passes. `docker compose up --build` still serves the app.
 
-**Commit:** `feat(design): leg-chain geometry, units parser and shape presets` (tag `phase-2`)
+**Commit:** `feat(design): leg-chain geometry, units parser and shape presets` (tag `phase-1`)
 
 ---
 
-### Phase 3: Drawing editor: draw rect, L and U (about 50 min) → *meets minimum #1*
+### Phase 2: Drawing editor: draw rect, L and U (about 50 min) → *meets minimum #1*
 **Scope**
+- `index.css`: add the CSS variables and the `.editor` grid, `.segmented` and `.drawing` blocks (§3).
 - `components/CounterDrawing.tsx`: an SVG plan view.
   - Auto-fit viewBox.
-  - Hatched wall edges and bold finished edges.
+  - Hatched wall edges (SVG `<pattern>`) and bold finished edges.
   - Dimension lines on legs (outside) and front edges (inside).
   - A 1′ grid or scale bar.
   - Validation problems highlighted.
-- `components/DimensionInput.tsx`: shadcn `Input` + units parser. Commits on blur or Enter, and shows an inline error on bad input.
-- `components/LegsEditor.tsx`: rows with length, depth and turn (L/R toggle + angle). Add or remove a leg.
-- Shape preset `ToggleGroup` (Rect / L / U). Switching shape asks for confirmation if it would discard edits.
-- `JobPage.tsx`: `useReducer` holds the `Design`. Geometry is derived with `useMemo`. Two-column layout (drawing + controls | quote panel placeholder). Local state only; no saving yet.
+- `components/DimensionInput.tsx`: text input + units parser. Commits on blur or Enter, and shows an inline error on bad input.
+- `components/Segmented.tsx`: a radio-group segmented control.
+- `components/LegsEditor.tsx`: rows with length, depth and turn (L/R segmented + angle). Add or remove a leg.
+- Shape picker (Rect / L / U). Switching shape asks for confirmation via `<dialog>` if it would discard edits.
+- `JobPage.tsx` + `design/reducer.ts`: `useReducer` with the design; geometry via `useMemo`. Two-column layout with the quote panel as a placeholder. Local state only; no saving yet.
 
 **Test gate**
 - [ ] Vitest: reducer actions (`setLeg`, `addLeg`, `removeLeg`, `applyPreset`).
 - [ ] `npm run build` passes.
-- [ ] Manual: draw a rect, an L and a U; change dimensions and see the drawing update to scale; enter `10' 6"`; bad input shows an error; try a 135° leg.
+- [ ] Manual (with headless screenshots):
+  - draw a rect, an L and a U;
+  - edits redraw to scale;
+  - `10' 6"` is accepted and bad input shows an error;
+  - a 135° leg works.
 
-**Commit:** `feat(editor): draw rectangle, L and U counters with live dimensioned plan` (tag `phase-3`)
+**Commit:** `feat(editor): draw rectangle, L and U counters with live dimensioned plan` (tag `phase-2`)
 
 ---
 
-### Phase 4: Pricing engine and quote panel (about 50 min) → *meets minimum #3*
+### Phase 3: Pricing engine and quote panel (about 50 min) → *meets minimum #3*
 **Scope**
 - 30 min of research: check 2–3 published fabricator price sheets and material group levels. Adjust `PRICE_SHEET`; add a source comment per rate; save links for ANSWERS.
 - `src/design/pricing.ts`: `quote(design, sheet) → { lines, netSqFt, billableSqFt, subtotal, total, warnings }` (§4.3).
@@ -246,28 +242,29 @@ The design is saved as a **single `DesignJson` column** plus queryable scalar co
   - area (net → billable);
   - lines as `qty × rate = amount`;
   - total and an effective $/sq ft;
-  - warnings as badges.
+  - warnings.
 
-**Test gate (Vitest)**
-- [ ] Billable sq ft rounds up; cutouts are not deducted.
+**Test gate**
+- [ ] Vitest: billable sq ft rounds up; cutouts aren't deducted.
 - [ ] Only finished edges are charged for the profile; the standard edge costs $0.
-- [ ] Seam count: a 140" leg in granite gives 1 seam plus 1 per joint.
+- [ ] Seam count: a 140" granite leg gives 1 seam, plus 1 per joint.
 - [ ] The minimum-job top-up applies below the threshold and not above it.
-- [ ] Hand-calculated L kitchen total matches the `quote()` output exactly.
+- [ ] Hand-calculated L kitchen total matches `quote()` exactly.
+- [ ] `npm run build` passes; the panel updates live as dimensions change.
 
-**Commit:** `feat(pricing): itemised live quote based on researched shop pricing` (tag `phase-4`)
+**Commit:** `feat(pricing): itemised live quote based on researched shop pricing` (tag `phase-3`)
 
 ---
 
-### Phase 5: Price drivers: material, edges, corners, cutouts, backsplash (about 60 min) → *meets minimum #2*
+### Phase 4: Price drivers: material, edges, corners, cutouts, backsplash (about 60 min) → *meets minimum #2*
 **Scope**
-- `components/OptionsPanel.tsx`: Select for material group, toggle for 2cm/3cm, Select for edge profile, backsplash and tear-out.
-- **Click an edge** on the drawing to toggle wall/finished. Tooltip shows length and state; focusable with `role="button"` and `aria-label`.
+- `components/OptionsPanel.tsx`: native `<select>` for material group and edge profile; segmented control for 2cm/3cm; backsplash and tear-out.
+- **Click an edge** on the drawing to toggle wall/finished. It's focusable (`tabIndex=0`, `role="button"`, `aria-label`) and toggles with Enter or Space. Hover or focus shows its length and state in the info bar.
 - **Click a convex exposed corner** to toggle square/radius. Radius corners are drawn as arcs.
 - **Backsplash** per wall edge (none / 4" / full), drawn as a thin band.
-- `components/CutoutsEditor.tsx`:
+- `components/CutoutsEditor.tsx` + `CutoutDialog.tsx`:
   - add a sink, cooktop or outlet;
-  - Popover to edit type, leg, offset, size and faucet holes;
+  - edit type, leg, offset, size and faucet holes in a `<dialog>`;
   - drawn as rounded rectangles with faucet dots;
   - delete.
 - **Warnings:**
@@ -275,24 +272,22 @@ The design is saved as a **single `DesignJson` column** plus queryable scalar co
   - cutout doesn't fit in the leg depth;
   - leg longer than a slab (seam added);
   - 2cm material without a laminated or mitered edge;
-  - unsupported overhang over 10".
+  - overhang over 10" with no support.
 - Draw estimated seams as dashed lines.
 
 **Test gate**
 - [ ] Vitest: reducer actions for edges, corners and cutouts; the cutout-fit warning; seam positions.
 - [ ] `npm run build` passes.
-- [ ] Manual: each control changes the right quote line and nothing else. Toggling an end from wall to finished adds its length to the edge line feet. Keyboard-only: Tab to an edge and press Enter to toggle it.
+- [ ] Manual: each control changes the right quote line and nothing else. Toggling an end from wall to finished adds its length to the edge lin ft. Keyboard-only: Tab to an edge and press Enter to toggle it.
 
-**Commit:** `feat(editor): materials, edge/corner toggles on drawing, cutouts and backsplash` (tag `phase-5`)
+**Commit:** `feat(editor): materials, edge/corner toggles on drawing, cutouts and backsplash` (tag `phase-4`)
 
 ---
 
-### Phase 6: Persistence, backend and list screens (about 45 min)
-**Prerequisite:** .NET 8 SDK installed or Docker daemon running.
-
+### Phase 5: Persistence, backend and list screens (about 45 min)
 **Scope: backend**
 - `Job`: add `DesignJson` (`""`), `QuoteTotal` (`decimal`), `AreaSqFt` (`decimal`), `UpdatedDate`. Add UTC conversion for `UpdatedDate` in `AppDbContext`.
-- Migration `AddDesign` via `dotnet ef migrations add AddDesign`. Never hand-edited.
+- Migration `AddDesign` via `docker compose run --rm api dotnet ef migrations add AddDesign`. Never hand-edited.
 - Controller:
   - set `UpdatedDate` on create and update;
   - reject invalid JSON (`JsonDocument.Parse` → `ValidationProblem`);
@@ -302,44 +297,43 @@ The design is saved as a **single `DesignJson` column** plus queryable scalar co
 **Scope: frontend**
 - `api.ts`: new fields; `parseDesign` with a fallback to a default preset for old or empty rows.
 - `JobPage`: load design → reducer. **Save** uses `PUT` with the full job, including the quote snapshot and keeping `Material` in sync. Also add:
-  - an unsaved indicator and `beforeunload` guard;
-  - toast on success or failure;
+  - a header status (Saved ✓ / Unsaved • / error) and a `beforeunload` guard;
   - a "price sheet changed since saved" note if the recomputed total ≠ the saved one.
-- `NewJobPage`: shape preset cards (Rect / L / U / Vanity) with mini thumbnails. Creating a job goes straight to the editor.
+- `NewJobPage`: shape preset cards (Rect / L / U / Vanity) as radio cards with mini thumbnails. Creating a job goes straight to the editor.
 - `JobsPage`: columns for shape thumbnail, sq ft, quoted total and updated date.
 
 **Test gate**
-- [ ] `cd backend && dotnet test`. New xUnit tests:
+- [ ] `docker compose run --rm api dotnet test ..`. New xUnit tests:
   - design, total and area round-trip;
   - update keeps `CreatedDate` and bumps `UpdatedDate`;
   - invalid JSON returns 400;
   - the migration guard passes.
-- [ ] `npm run build` and `npm test` pass.
+- [ ] `npm test` and `npm run build` pass.
 - [ ] Manual:
-  - create a job → draw → save → reload, and everything persists;
+  - create → draw → save → reload, and everything persists;
   - the list shows the total;
-  - delete `data/app.db*` and restart, and the seeded samples show drawings.
+  - delete `data/app.db*` and restart, and the samples show drawings.
 
-**Commit:** `feat(jobs): persist design and quote snapshot; richer job list and new-job presets` (tag `phase-6`)
+**Commit:** `feat(jobs): persist design and quote snapshot; richer job list and new-job presets` (tag `phase-5`)
 
 ---
 
-### Phase 7: Polish, delivery and ANSWERS.md (about 40 min)
+### Phase 6: Polish, delivery and ANSWERS.md (about 40 min)
 **Scope**
 - **Print view:** `@media print` keeps only the customer name, date, drawing and itemised quote, as a customer-facing quote.
-- Empty, loading and error states throughout. Responsive layout (the quote panel stacks under the drawing on narrow screens). Focus rings and labels checked.
-- `README` section on running tests. Fill in **ANSWERS.md** (research links, pricing rationale, AI use, expert questions, what's left out) and add 2–3 screenshots to `docs/screenshots/`.
-- **Fresh-unzip check:** clone into a temp dir, `docker compose up --build`, and also the non-Docker path. Run the tests in Docker (`docker compose run --rm api dotnet test ..`).
+- Empty, loading and error states. Responsive check. Focus outlines visible.
+- Fill in **ANSWERS.md** (research links, pricing rationale, AI use, expert questions, what's left out) and add 2–3 screenshots to `docs/screenshots/`.
+- **Fresh-clone check:** clone into a temp dir, `docker compose up --build`, and also the non-Docker path. Run the tests in Docker.
 
 **Test gate**
 - [ ] Full checklist in §6 passes.
 - [ ] The zip excludes `node_modules`, `bin`, `obj` and `data/app.db*`.
 
-**Commit:** `docs: answers, screenshots, print view and final polish` (tag `phase-7`, `v1.0`)
+**Commit:** `docs: answers, screenshots, print view and final polish` (tag `phase-6`, `v1.0`)
 
 ---
 
-### Phase 8: Stretch (only if time is left after Phase 7)
+### Phase 7: Stretch (only if time is left after Phase 6)
 Each item is its own commit:
 - Drag handles on leg ends to resize on the drawing (snap to ½").
 - Multiple pieces per job, for example perimeter + island (already supported by the model).
@@ -352,17 +346,19 @@ Each item is its own commit:
 
 ## 6. Final verification checklist
 - [ ] `cd frontend && npm test && npm run build`
-- [ ] `cd backend && dotnet test` (or the Docker equivalent)
-- [ ] Rect, L and U drawn; dimensions edited with feet and inches; 135° leg; edges and corners toggled; 2 sinks; save → reload persists; total = saved total
+- [ ] `docker compose run --rm api dotnet test ..`
+- [ ] Rect, L and U drawn; feet-and-inches entry; 135° leg; edges and corners toggled; 2 sinks; save → reload persists; total = saved total
 - [ ] Hand-checked quote matches the app
 - [ ] Edge cases: leg shorter than depth, sink wider than the leg, zero cutouts, minimum job
 - [ ] `rm data/app.db*`, then `docker compose up --build` from a fresh clone; samples appear with drawings
 - [ ] Keyboard-only walkthrough of the editor
 
 ## 7. Notes to collect for ANSWERS.md as we go
-- **§1 Research:** sq-ft conventions, cutout and edge ranges, slab sizes and seams, minimums, sales flow. Links from §2 and Phase 4.
+- **§1 Research:** sq-ft conventions, cutout and edge ranges, slab sizes and seams, minimums, sales flow. Links from §2 and Phase 3.
 - **§2 Charges:** the §4.3 table plus what's *not* charged and why; the snapshot-on-save decision.
-- **§3 AI use:** where it helped (scaffolding, geometry maths, cross-checking research) and where I overrode it (leg-chain model vs per-shape special cases; checking suggested prices against sources).
+- **§3 AI use:**
+  - where it helped: scaffolding, geometry maths, cross-checking research;
+  - where I led or overrode it: the leg-chain model vs per-shape special cases; checking suggested prices against sources; **trying shadcn/ui and reverting it to keep the footprint small**.
 - **§4 Expert questions:**
   - seam placement;
   - waste vs full slab charging;
