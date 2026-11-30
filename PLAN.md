@@ -309,6 +309,15 @@ The starter + plan is pushed to a private repo `deagleSC/stoneapp-assignment` (t
 
 **Commit:** `feat(design): leg-chain geometry, units parser, presets and material catalogue` (tag `phase-1`)
 
+**Status: ✅ done.** There are 71 tests, and they pass locally (Node 26) and in Docker (Node 22). Notes from implementation:
+- **Turn convention:** walking along the wall, the counter is on the right. `turn = +90` is a normal inside corner (L/U). The **corner angle shown to users is `180 − |turn|`**, so "135°" means `turn = 45`.
+- **Added `Piece.rotation`** (heading of the first leg). The U preset starts at −90° so it opens toward the viewer, as a plan view should.
+- `Material.usableSlabLength` lives on the catalogue (granite 116″, quartz 126″, marble 110″), ready for seam estimates. `materialFromLegacyName` maps the starter's "Granite/Quartz/Marble" strings.
+- Edge defaults are computed, not stored (`edgeState()`): front = finished, back and ends = wall. `Piece.edges` holds only overrides, so adding a leg never leaves stale defaults.
+- The area is computed from unrounded points. Output points are rounded to 1e-6, with `-0` normalised, so tests and labels never show float noise.
+- The parser accepts its own output (`10′ 6½″`, `3/16″`), so re-editing a formatted field works. Values round to 1/16″.
+- `vite.config.ts` was left unchanged, because Vitest's default include already finds `src/**/*.test.ts`.
+
 ---
 
 ### Phase 2: Design system and app shell (about 50 min)
